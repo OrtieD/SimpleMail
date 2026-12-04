@@ -642,6 +642,9 @@ struct MessageListView: View {
     func singleMenu(_ m: MailMessage) -> some View {
                 Button("Antworten") { store.composeDraft = store.replyDraft(m, all: false) }
                 Button("Weiterleiten") { store.composeDraft = store.forwardDraft(m) }
+                if store.canResend(m) {
+                    Button("Erneut senden") { Task { await store.resendMessage(m) } }
+                }
                 Divider()
                 Button(m.isRead ? "Als ungelesen markieren" : "Als gelesen markieren") {
                     Task { await store.setRead(m, !m.isRead) }
@@ -1031,6 +1034,12 @@ struct MessageDetailView: View {
                     Label("Weiterleiten", systemImage: "arrowshape.turn.up.right")
                 }
                 .keyboardShortcut("f", modifiers: [.command, .shift])
+                if store.canResend(message) {
+                    Button { Task { await store.resendMessage(message) } } label: {
+                        Label("Erneut senden", systemImage: "paperplane")
+                    }
+                    .help("Erneut senden – öffnet die E-Mail mit Empfängern, Text und Anhängen (⇧⌘D)")
+                }
                 if message.folder == "INBOX" {
                     SnoozeMenu(message: message)
                 }

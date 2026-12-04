@@ -6,6 +6,7 @@ const ICONS = {
   reply: 'M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z',
   replyAll: 'M7 8V5l-7 7 7 7v-3l-4-4 4-4zm6 1V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z',
   forward: 'M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z',
+  sent: 'M3 20l18-8L3 4v6l12 2-12 2v6z',
   flag: 'M5 3h2v18H5V3zm3 1h11l-3 5 3 5H8V4z',
   archive: 'M3 4h18v4H3V4zm1 5h16v11H4V9zm5 3v2h6v-2H9z',
   trash: 'M9 3h6l1 2h4v2H4V5h4l1-2zM5 8h14l-1 13H6L5 8zm4 2v9h2v-9H9zm4 0v9h2v-9h-2z',
@@ -34,6 +35,7 @@ function render() {
     <button class="btn" data-a="reply" title="Antworten (Strg+R)">${icon('reply')} Antworten</button>
     <button class="btn" data-a="replyAll" title="Allen antworten (Strg+Umschalt+R)">${icon('replyAll')}</button>
     <button class="btn" data-a="forward" title="Weiterleiten (Strg+Umschalt+F)">${icon('forward')}</button>
+    ${m.canResend ? `<button class="btn" data-a="resend" title="Erneut senden (Strg+Umschalt+D)">${icon('sent')} Erneut senden</button>` : ''}
     <span class="sep"></span>
     <button class="btn" data-a="flag" title="Markieren">${icon('flag')}${m.isFlagged ? ' Markiert' : ''}</button>
     <button class="btn" data-a="print" title="Drucken oder als PDF speichern (Strg+P)">${icon('print')} Drucken</button>
@@ -126,6 +128,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.ctrlKey && e.shiftKey && k === 'r') { e.preventDefault(); action('replyAll'); }
   else if (e.ctrlKey && k === 'r') { e.preventDefault(); action('reply'); }
   else if (e.ctrlKey && e.shiftKey && k === 'f') { e.preventDefault(); action('forward'); }
+  else if (e.ctrlKey && e.shiftKey && k === 'd' && mail && mail.canResend) { e.preventDefault(); action('resend'); }
   else if (e.ctrlKey && k === 'w') { e.preventDefault(); window.close(); }
   else if (e.key === 'Delete') { e.preventDefault(); action('delete'); }
 });

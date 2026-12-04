@@ -18,6 +18,12 @@ extension Notification.Name {
     static let simpleMailSaveDraft = Notification.Name("SimpleMailSaveDraft")
 }
 
+/// Geladene Mail als Verfassen-Entwurf (eigener Typ statt Tupel)
+struct LoadedDraft {
+    var draft: Draft
+    var messageID: String
+}
+
 /// Ergebnis des Ablegens (eigener Typ statt Tupel)
 struct DraftAppendResult {
     var folder: String
@@ -96,48 +102,79 @@ extension MailStore {
     /// Entwurf aus dem Entwürfe-Ordner zum Weiterschreiben öffnen
     func openDraft(_ m: MailMessage) async {
         guard composeDraft == nil else { NSSound.beep(); return }
-        guard let s = sessions[m.accountID] else { return }
-        let key = m.key
         do {
-            let raw = try await s.service.perform { (c: IMAPClient, _: SpecialFolders) async throws -> Data in
-                try await c.ensureSelected(key.folder)
-                return try await c.fetchRaw(uid: key.uid)
-            }
-            let extracted = MIME.extract(raw: raw)
-            let headers = extracted.headers
-            let content = extracted.content
-            var d = Draft()
-            d.accountID = m.accountID
-            d.to = MIME.decodeHeader(headers["to"] ?? "")
-            d.cc = MIME.decodeHeader(headers["cc"] ?? "")
-            d.subject = MIME.decodeHeader(headers["subject"] ?? "")
-            d.body = content.text ?? ""
-            if let irt = headers["in-reply-to"], !irt.isEmpty { d.inReplyTo = irt }
-            if let refs = headers["references"], !refs.isEmpty { d.references = refs }
-            var html = content.html
-            var files: [URL] = []
-            let dir = FileManager.default.temporaryDirectory
-                .appendingPathComponent("SimpleMail-Entwurf", isDirectory: true)
-                .appendingPathComponent(UUID().uuidString, isDirectory: true)
-            for a in content.attachments {
-                if let cid = a.contentID, a.mimeType.hasPrefix("image/"), let h = html, h.contains("cid:\(cid)") {
-                    html = h.replacingOccurrences(of: "cid:\(cid)",
-                                                  with: "data:\(a.mimeType);base64,\(a.data.base64EncodedString())")
-                    continue
-                }
-                try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-                let name = a.filename.isEmpty ? "Anhang" : a.filename.replacingOccurrences(of: "/", with: "_")
-                let url = dir.appendingPathComponent(name)
-                if (try? a.data.write(to: url)) != nil { files.append(url) }
-            }
-            d.attachments = files
-            if let h = html { d.bodyHtml = Self.draftEditorHTML(h) }
-            d.draftRef = DraftRef(accountID: m.accountID, folder: m.folder, uid: m.uid,
-                                  messageID: MIME.decodeHeader(headers["message-id"] ?? ""))
+            let loaded = try await loadAsDraft(m)
+            var d = loaded.draft
+            d.draftRef = DraftRef(accountID: m.accountID, folder: m.folder, uid: m.uid, messageID: loaded.messageID)
             composeDraft = d
         } catch {
             errorMessage = "Entwurf konnte nicht geöffnet werden: \(error.localizedDescription)"
         }
+    }
+
+    // MARK: - Erneut senden (2.51)
+
+    /// Eigene bzw. gesendete Mail (nicht Entwurf)?
+    func canResend(_ m: MailMessage) -> Bool {
+        if isDraft(m) { return false }
+        if isSentFolder(m) { return true }
+        let from = m.fromAddress.lowercased()
+        return accounts.contains { $0.email.lowercased() == from }
+    }
+
+    /// Mail mit Empfängern, Betreff, Text und Anhängen neu öffnen (ohne „AW:/WG:“), dann normal senden
+    func resendMessage(_ m: MailMessage) async {
+        if isDraft(m) { await openDraft(m); return }
+        guard canResend(m), composeDraft == nil else { NSSound.beep(); return }
+        do {
+            var d = try await loadAsDraft(m).draft
+            let from = m.fromAddress.lowercased()
+            if let own = accounts.first(where: { $0.email.lowercased() == from }) { d.accountID = own.id }
+            composeDraft = d
+        } catch {
+            errorMessage = "E-Mail konnte nicht geladen werden: \(error.localizedDescription)"
+        }
+    }
+
+    /// Mail vom Server laden und in einen Verfassen-Entwurf umwandeln (Bilder im Text als data:-URL, Anhänge als Temp-Dateien)
+    func loadAsDraft(_ m: MailMessage) async throws -> LoadedDraft {
+        guard let s = sessions[m.accountID] else { throw MailError.server("Konto ist nicht verbunden") }
+        let key = m.key
+        let raw = try await s.service.perform { (c: IMAPClient, _: SpecialFolders) async throws -> Data in
+            try await c.ensureSelected(key.folder)
+            return try await c.fetchRaw(uid: key.uid)
+        }
+        let extracted = MIME.extract(raw: raw)
+        let headers = extracted.headers
+        let content = extracted.content
+        var d = Draft()
+        d.accountID = m.accountID
+        d.to = MIME.decodeHeader(headers["to"] ?? "")
+        d.cc = MIME.decodeHeader(headers["cc"] ?? "")
+        d.subject = MIME.decodeHeader(headers["subject"] ?? "")
+        d.body = content.text ?? ""
+        if let irt = headers["in-reply-to"], !irt.isEmpty { d.inReplyTo = irt }
+        if let refs = headers["references"], !refs.isEmpty { d.references = refs }
+        var html = content.html
+        var files: [URL] = []
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("SimpleMail-Entwurf", isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        for a in content.attachments {
+            if let cid = a.contentID, a.mimeType.hasPrefix("image/"), let h = html, h.contains("cid:\(cid)") {
+                html = h.replacingOccurrences(of: "cid:\(cid)",
+                                              with: "data:\(a.mimeType);base64,\(a.data.base64EncodedString())")
+                continue
+            }
+            if a.mimeType.lowercased().hasPrefix("text/calendar") || a.mimeType.lowercased() == "application/ics" { continue }
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let name = a.filename.isEmpty ? "Anhang" : a.filename.replacingOccurrences(of: "/", with: "_")
+            let url = dir.appendingPathComponent(name)
+            if (try? a.data.write(to: url)) != nil { files.append(url) }
+        }
+        d.attachments = files
+        if let h = html { d.bodyHtml = Self.draftEditorHTML(h) }
+        return LoadedDraft(draft: d, messageID: MIME.decodeHeader(headers["message-id"] ?? ""))
     }
 
     /// HTML eines gespeicherten Entwurfs → Editor-Inhalt (Hülle der Mail entfernen, Signatur wieder erkennen)

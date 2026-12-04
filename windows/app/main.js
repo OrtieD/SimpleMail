@@ -3127,6 +3127,7 @@ function buildMenu() {
       cmd('Antworten', 'reply', 'Ctrl+R'),
       cmd('Allen antworten', 'replyAll', 'Ctrl+Shift+R'),
       cmd('Weiterleiten', 'forward', 'Ctrl+Shift+F'),
+      cmd('Erneut senden', 'resend', 'Ctrl+Shift+D'),
       { type: 'separator' },
       cmd('In eigenem Fenster öffnen', 'openWindow', 'Enter'),
       cmd('Drucken …', 'print', 'Ctrl+P'),

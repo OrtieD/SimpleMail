@@ -27,6 +27,11 @@ Neu in 2.1
   Erinnerungen und Bild-Freigaben – über den versteckten Ordner „SimpleMail-Sync“ im eigenen Postfach.
   Auf allen Geräten unter Einstellungen → Offline & Sync dasselbe Konto wählen.
 
+Neu in 3.2.46
+- Erneut senden: bei gesendeten bzw. eigenen E-Mails Knopf „Erneut senden“ (Lesebereich und Mail-Fenster),
+  Rechtsklick → Erneut senden, Menü E-Mail → Erneut senden oder Strg+Umschalt+D. Öffnet die E-Mail mit
+  Empfängern, Cc, Betreff, formatiertem Text und Anhängen – vor dem Senden noch änderbar.
+
 Neu in 3.2.45
 - Gibt es zwei Ordner derselben Art (z. B. bei WEB.DE „Entwürfe“ und zusätzlich „Drafts“), nimmt SimpleMail
   jetzt den, den der Server selbst als Entwürfe-/Gesendet-/Papierkorb-Ordner kennzeichnet (vorher den alphabetisch ersten).

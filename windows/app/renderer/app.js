@@ -2944,6 +2944,7 @@ function renderDetail(force = false) {
     <button class="btn" data-act="reply" title="Antworten (Strg+R)">${icon('reply')} Antworten</button>
     <button class="btn" data-act="reply-all" title="Allen antworten (Strg+Umschalt+R)">${icon('replyAll')}</button>
     <button class="btn" data-act="forward" title="Weiterleiten (Strg+Umschalt+F)">${icon('forward')}</button>
+    ${canResend(m) ? `<button class="btn" data-act="resend" title="Erneut senden – öffnet die E-Mail mit Empfängern, Text und Anhängen zum Senden (Strg+Umschalt+D)">${icon('sent')} Erneut senden</button>` : ''}
     <span class="sep"></span>
     ${m.folder === 'INBOX' ? `<button class="btn" data-act="snooze-menu" title="Später erinnern">${icon('clock')} Später</button>` : ''}
     <button class="btn" data-act="flag" title="Markieren">${icon('flag')}${m.isFlagged ? ' Markiert' : ''}</button>
@@ -3216,6 +3217,7 @@ async function openInWindow(m) {
     privacyBanner: body.html ? trackerBanner(body, allow, 'viewer') : '',
     warnings: body.warnings || [],
     isFlagged: !!m.isFlagged,
+    canResend: canResend(m),
     attachments: visibleAttachments(body).map((a) => ({ key: a.key, filename: a.filename, size: fmtSize(a.size), risk: attRisk(a) })),
   };
   try { await api.call('viewer:open', payload); } catch (e) { showError(e.message); }
@@ -3229,6 +3231,7 @@ api.on('viewer-action', (action, key) => {
     case 'reply': openCompose(replyDraft(m, false)); break;
     case 'replyAll': openCompose(replyDraft(m, true)); break;
     case 'forward': openCompose(forwardDraft(m)); break;
+    case 'resend': resendMessage(m); break;
     case 'print': printMessage(m); break;
     case 'flag': toggleFlag(m); break;
     case 'archive': archive(m); break;
@@ -3318,6 +3321,7 @@ function messageMenu(m, x, y) {
     { label: 'Antworten', hint: 'Strg+R', action: () => openCompose(replyDraft(m, false)) },
     { label: 'Allen antworten', hint: 'Strg+Umschalt+R', action: () => openCompose(replyDraft(m, true)) },
     { label: 'Weiterleiten', hint: 'Strg+Umschalt+F', action: () => openCompose(forwardDraft(m)) },
+    ...(canResend(m) ? [{ label: 'Erneut senden', hint: 'Strg+Umschalt+D', action: () => resendMessage(m) }] : []),
     '-',
     { label: m.isRead ? 'Als ungelesen markieren' : 'Als gelesen markieren', hint: 'Strg+U', action: () => setRead(m, !m.isRead) },
     { label: m.isFlagged ? 'Markierung entfernen' : 'Markieren', action: () => toggleFlag(m) },
@@ -3699,6 +3703,24 @@ async function openDraft(m) {
     inReplyTo: r.inReplyTo || undefined, references: r.references || undefined,
     attachments: r.attachments,
     draftRef: { accountId: m.accountId, folder: m.folder, uid: m.uid },
+  });
+}
+/** „Erneut senden“ (3.2.46): eigene/gesendete Mail mit Empfängern, Betreff, Text und Anhängen neu öffnen */
+const canResend = (m) => !!m && !isDraftMsg(m)
+  && (folderRole(m) === 'sent' || S.accounts.some((a) => (a.email || '').toLowerCase() === (m.fromAddress || '').toLowerCase()));
+async function resendMessage(m) {
+  if (!m) return;
+  if (isDraftMsg(m)) { openDraft(m); return; }
+  if (!canResend(m)) { toast('Erneut senden geht nur bei eigenen bzw. gesendeten E-Mails.'); return; }
+  if (composeOpen) { toast('Bitte zuerst die offene E-Mail senden, speichern oder verwerfen.'); return; }
+  let r;
+  try { r = await api.call('mail:loadDraft', m.accountId, m.folder, m.uid); } catch (e) { showError(e.message); return; }
+  const own = S.accounts.find((a) => (a.email || '').toLowerCase() === (m.fromAddress || '').toLowerCase());
+  openCompose({
+    accountId: own ? own.id : m.accountId, to: r.to, cc: r.cc, subject: r.subject,
+    html: r.html ? draftEditorHtml(r.html) : null, body: r.text,
+    inReplyTo: r.inReplyTo || undefined, references: r.references || undefined,
+    attachments: r.attachments,
   });
 }
 /** HTML eines gespeicherten Entwurfs → Editor-Inhalt (Hülle der Mail entfernen, Signatur wieder erkennen) */
@@ -5034,6 +5056,7 @@ document.addEventListener('click', (e) => {
       break;
     }
     case 'edit-draft': if (m) openDraft(m); break;
+    case 'resend': if (m) resendMessage(m); break;
     case 'reply': if (m) openCompose(replyDraft(m, false)); break;
     case 'reply-all': if (m) openCompose(replyDraft(m, true)); break;
     case 'forward': if (m) openCompose(forwardDraft(m)); break;
@@ -5215,6 +5238,7 @@ document.addEventListener('keydown', (e) => {
   if (e.ctrlKey && e.shiftKey && k === 'r') { e.preventDefault(); openCompose(replyDraft(m, true)); return; }
   if (e.ctrlKey && k === 'r') { e.preventDefault(); openCompose(replyDraft(m, false)); return; }
   if (e.ctrlKey && e.shiftKey && k === 'f') { e.preventDefault(); openCompose(forwardDraft(m)); return; }
+  if (e.ctrlKey && e.shiftKey && k === 'd') { e.preventDefault(); resendMessage(m); return; }
   if (e.ctrlKey && k === 'u') { e.preventDefault(); setRead(m, !m.isRead); return; }
   if (typing) return;
   if (e.key === 'Delete') { e.preventDefault(); remove(m); }
@@ -5271,6 +5295,7 @@ function handleMenu(command) {
         case 'reply': openCompose(replyDraft(m, false)); break;
         case 'replyAll': openCompose(replyDraft(m, true)); break;
         case 'forward': openCompose(forwardDraft(m)); break;
+        case 'resend': resendMessage(m); break;
         case 'print': printMessage(m); break;
         case 'openWindow': openInWindow(m); break;
         case 'toggleRead': setRead(m, !m.isRead); break;

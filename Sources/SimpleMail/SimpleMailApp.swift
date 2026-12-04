@@ -47,6 +47,12 @@ struct SimpleMailApp: App {
                 }
                 .keyboardShortcut("p")
                 .disabled(store.selectedMessage == nil || store.selection.count > 1)
+                // 2.51: gesendete/eigene Mail erneut senden
+                Button("Erneut senden") {
+                    if let m = store.selectedMessage { Task { await store.resendMessage(m) } }
+                }
+                .keyboardShortcut("d", modifiers: [.command, .shift])
+                .disabled(store.selectedMessage == nil || store.selection.count > 1 || store.composeDraft != nil)
             }
             CommandGroup(replacing: .textEditing) {
                 // ersetzt „Suchen“ des Textsystems, damit ⌘F immer die Mailsuche öffnet
