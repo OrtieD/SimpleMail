@@ -1,0 +1,142 @@
+SimpleMail für Android-Tablets – Version 1.1.1
+=======================================================
+
+Installation auf dem Tablet (Lenovo Pad Pro Gen 2, Android 16)
+1. SimpleMail-Android-1.1.1.apk auf das Tablet laden (z. B. Google Drive, USB oder Browser).
+2. Die Datei antippen. Beim ersten Mal fragt Android nach der Erlaubnis
+   „Unbekannte Apps installieren“ für die App, mit der du die Datei öffnest (Dateien/Drive/Browser) – erlauben.
+3. „Installieren“ antippen. Spätere Versionen einfach darüber installieren, Konten bleiben erhalten.
+
+Erster Start
+- Name, E-Mail-Adresse und Passwort eingeben. Für WEB.DE, GMX, Gmail, T-Online, Outlook, iCloud,
+  Posteo und mailbox.org werden die Server automatisch eingetragen, sonst unter „Server-Einstellungen …“.
+- Bei Gmail/iCloud/Outlook mit Zwei-Faktor-Anmeldung ein App-Passwort verwenden.
+- Weitere Konten über das + oben links.
+
+Neu in 1.1.1
+- Hochformat: immer zwei Spalten (Liste + Mail, Ordner über ☰) – auch auf breiten Tablets wie dem Lenovo Pad Pro.
+  Wer hochkant drei Spalten möchte: Einstellungen → Darstellung & Datenschutz → „Im Hochformat drei Spalten“.
+
+Neu in 1.1
+- Online-Meeting planen (Seitenleiste, oder „Termin anlegen / einladen“ bei Mails mit Meeting-Link):
+  Titel, Beginn, Dauer, Anbieter (Jitsi erzeugt den Link automatisch; Teams, Zoom, Google Meet, Webex:
+  Link einfügen, „Anlegen …“ öffnet die Seite des Anbieters), Teilnehmer mit Vorschlägen, Ort, Notiz.
+  „Einladung senden“ schickt eine echte Kalender-Einladung (wie Outlook/Google, mit Zusagen/Absagen) –
+  gleiches Format wie SimpleMail auf Mac und Windows. Optional „Auch in Google Kalender eintragen“.
+
+Neu in 1.0
+- Entwürfe: „Entwurf speichern“ im Schreibfenster; beim Schließen fragt SimpleMail „Verwerfen / Abbrechen / Speichern“
+  (wie Mac/Windows). Entwürfe liegen im Ordner „Entwürfe“ des Kontos; Antippen öffnet sie zum Weiterschreiben.
+  Beim Senden wird der Entwurf gelöscht.
+- Erneut senden: bei gesendeten bzw. eigenen Mails öffnet „Erneut senden“ die Mail mit Empfängern, Text und Anhängen.
+- Postausgang: Ohne Verbindung gesendete Mails warten im „Postausgang“ (Seitenleiste) und gehen automatisch raus,
+  sobald wieder Netz da ist (Versuch alle 30 Sekunden). Auch Löschen, Verschieben, Gelesen und Markieren ohne
+  Verbindung werden gemerkt und später nachgeholt (bis zu 7 Tage).
+- Kontakte auf dem Tablet anlegen, bearbeiten und löschen („Neu“, „Bearbeiten“), auch „Als Kontakt speichern“ direkt
+  beim Absender einer Mail. Wird mit Mac und Windows abgeglichen.
+- Hochformat: Einladungskarte und Knopfleiste brechen um, der Kopfbereich nutzt mehr Platz. Stift: alle Knöpfe
+  mindestens 48 dp groß, in allen Textfeldern geht Handschrift mit dem Stift (Android 14+).
+
+Neu in 0.6
+- Einladungen: Karte mit Datum, Zeit, Ort, Organisator und Teilnehmern. „Zusagen“, „Vielleicht“, „Absagen“
+  schicken die Antwort an den Organisator (wie Mac/Windows). „In Google Kalender“ öffnet den Termin vorausgefüllt.
+- Online-Meetings (Teams, Zoom, Google Meet, Webex, GoTo, Jitsi, Whereby, Skype): „Beitreten“ öffnet die passende
+  App bzw. den Browser, „Link kopieren“. Auch Links im normalen Mailtext werden erkannt.
+- Posteingang je Konto: unter „Alle Posteingänge“ steht jedes Konto mit eigenem Posteingang.
+- Gelesen: Die Markierung bleibt bestehen, bis der Server sie bestätigt hat (auch im Papierkorb und in allen
+  anderen Ordnern). Klappt das Speichern auf dem Server nicht, kommt eine Meldung. Gelesene oder gelöschte Mails
+  entfernen ihre Benachrichtigung, damit auch der Punkt am App-Symbol verschwindet.
+
+Neu in 0.5.2
+- Gelesen: Der blaue Punkt verschwindet sofort beim Öffnen bzw. bei „Gelesen“ und kommt nicht durch einen
+  gleichzeitig laufenden Abruf zurück. Ungelesene Mails haben zusätzlich einen fetten Betreff.
+- Abgleich im gleichen Rhythmus wie Windows: alle 5 Minuten, 3 Sekunden nach jeder Änderung, beim Zurückkehren
+  in die App und – mit eingeschaltetem Push-Dienst – auch bei geschlossener App.
+- Reihenfolge der Konten: Einstellungen → Konten → Konto wählen → „↑ nach oben“ / „↓ nach unten“ (nur dieses Tablet).
+
+Neu in 0.5.1
+- Knopf „Auswählen“ oben in der Liste: danach markiert Antippen die Mail, statt sie zu öffnen.
+  „Alle auswählen“ markiert alle sichtbaren Mails, „Fertig“ beendet die Auswahl.
+  Für die markierten Mails: Archiv, Löschen, Später, Verschieben, Gelesen, Markieren, Spam, Einsortieren.
+
+Neu in 0.5 – Sicherheit (gleiche Regeln und Punkte wie Mac und Windows)
+- Warnhinweis in der Mail bei möglichem Betrug: nachgeahmte Firmen (PayPal, Sparkasse, DHL …), fremde Adresse im
+  Absendernamen, fehlgeschlagene Absenderprüfung (SPF/DKIM/DMARC), Links, die etwas anderes zeigen als ihr Ziel.
+- Spamfilter für neue Mails im Posteingang (Einstellungen → Darstellung & Datenschutz, Stufe niedrig/mittel/hoch;
+  gilt nur für dieses Tablet). Kontakte, eigene Adressen und vertraute Absender werden nie aussortiert –
+  außer die Absenderprüfung schlägt fehl. Für erkannten Spam und gesperrte Absender kommt keine Benachrichtigung.
+- „Spam …“ bei jeder Mail: in den Spam-Ordner, Absender sperren oder ganze Domain sperren. Im Spam-Ordner „Kein Spam“
+  (Sperre weg, Absender vertraut, zurück in den Posteingang).
+- „Newsletter abmelden“, wenn die Mail einen Abmelde-Link hat (sofort per One-Click, per Abmelde-Mail oder im Browser).
+- Tracking-Schutz: Zählpixel und bekannte Tracking-Dienste werden immer gesperrt (auch nach „Bilder laden“),
+  Bilder ohne Cookies und Programmkennung geladen, utm_* & Co. beim Öffnen von Links entfernt. Hinweis „X Tracker blockiert“.
+- Anhänge: Apps (.apk), Programme und Skripte werden nicht geöffnet; Makro-Dateien, Archive und HTML nur nach
+  Rückfrage. Der Dateityp richtet sich nach der Endung, nicht nach der Angabe in der Mail.
+- Formulare in Mails sind abgeschaltet (keine Passwort-Eingabe in einer Mail möglich).
+- Unverschlüsselte Verbindungen zu Mailservern sind gesperrt (nur SSL/TLS oder STARTTLS).
+- Sperrbildschirm: Benachrichtigungen zeigen dort nur „Neue E-Mail“, ohne Absender und Betreff.
+- „Zertifikat nicht prüfen“ in den Konto-Einstellungen wirkt jetzt (nur für eigene Server gedacht).
+
+Neu in 0.4.2
+- Einstellungen wie unter Windows (links „Einstellungen“, oder Zahnrad am Konto):
+  Konten (Name, Benutzername, Passwort, Server/Port/Verschlüsselung, Signatur, Farbe; Änderungen am Server
+  werden vor dem Speichern geprüft), Textbausteine, Regeln (anlegen, ändern, Reihenfolge, jetzt anwenden),
+  Darstellung & Datenschutz (externe Inhalte blockieren, vertraute/gesperrte Absender, feste Kategorien),
+  Offline & Sync, Über & Protokoll.
+- Beim Schreiben: „Baustein“ fügt einen Textbaustein ein. In Mails mit blockierten Bildern:
+  „Immer für diesen Absender“.
+- Behoben: „App reagiert nicht“ nach dem Speichern bzw. beim Schließen (Verbindungen werden jetzt im
+  Hintergrund getrennt).
+
+Neu in 0.4.1
+- Anbieter-Vorauswahl beim Konto anlegen (Gmail, WEB.DE, GMX, Outlook, iCloud, IONOS, T-Online, Strato, eigener Server).
+- Robusterer Abruf (Ausweichweg, längere Wartezeit) und „Protokoll“ links unten: Meldungen ansehen und per „Teilen“ schicken.
+
+Neu in 0.4 – Alltag
+- Smart Inbox: in „Alle Posteingänge“ stehen Benachrichtigungen und Newsletter als einklappbare Zeilen oben,
+  darunter die persönlichen Mails (gleiche Einteilung wie Mac/Windows; Kontakte und eigene Konten = Persönlich).
+  „Einsortieren …“ legt fest, in welche Gruppe ein Absender immer kommt (wird abgeglichen).
+- Wischen in der Liste: nach rechts = Archivieren, nach links = Löschen (Papierkorb).
+- Mehrfachauswahl: Kreis links neben der Mail antippen; oben erscheinen Archiv, Löschen, Später,
+  Verschieben, Gelesen, Markieren, Einsortieren.
+- Verschieben: Knopf „Verschieben“ (auch in ein anderes Konto) oder Mail lange drücken und auf einen Ordner
+  links ziehen (Finger oder Stift; bei Auswahl werden alle ausgewählten gezogen).
+- Später: Mail bis zu einem Zeitpunkt ausblenden, dann kommt sie mit Erinnerung wieder. Liste unter „Später“.
+  Wird mit Mac/Windows abgeglichen.
+- Suche: Suchfeld filtert sofort; „Server“ (bzw. Lupe der Tastatur) sucht auf dem Server auch im Text.
+- Kontakte (vom Abgleich) mit Details; beim Schreiben erscheinen Adressvorschläge.
+- Regeln (vom Abgleich) gelten für neu eingehende Mails; „Regeln“ zeigt sie und wendet sie auf Wunsch
+  jetzt an. Weiterleiten und „Kopie ablegen“ übernehmen weiterhin Mac/Windows. Gesperrte Absender → Spam.
+
+Abgleich mit Mac und Windows (seit 0.3)
+1. Links unten „Abgleich: aus“ antippen.
+2. Dasselbe Postfach wählen, das auf Mac/Windows unter „Offline & Sync“ als Sync-Konto eingestellt ist.
+3. Ist dort ein Sync-Passwort gesetzt, dasselbe hier eingeben. „Speichern und abgleichen“.
+- Übernommen werden Konten (ohne Passwörter), Signaturen, Kontofarben; Regeln, Kontakte, Textbausteine,
+  „Später“, vertraute/gesperrte Absender werden mitgeführt (Anzeige ab 0.4). Einstellungen bleiben je Gerät.
+- Neue Konten vom Mac/PC erscheinen mit „Passwort eingeben …“ – Passwörter werden nie übertragen.
+- Wurden Server/Ports eines Kontos auf einem anderen Gerät geändert, fragt das Tablet nach
+  („Übernehmen“/„Ablehnen“) – aus Sicherheitsgründen nie automatisch.
+- Abgleich alle 5 Minuten und nach jeder Kontoänderung.
+
+Was 0.2 kann
+- Querformat: 3 Spalten (Ordner, Mailliste, Mail); Hochformat: 2 Spalten, Ordner über ☰.
+- Spaltenbreiten mit Finger oder Stift an den Trennlinien ziehbar.
+- „Alle Posteingänge“ über alle Konten, Ordner je Konto mit Ungelesen-Zähler.
+- HTML-Mails sicher anzeigen (ohne JavaScript, externe Bilder erst nach „Bilder laden“).
+- Anhänge antippen = öffnen, lange drücken oder Teilen-Symbol = teilen.
+- Neu, Antworten, Allen antworten, Weiterleiten (mit Anhängen), eigene Anhänge hinzufügen.
+- Gesendete Mails landen wie unter Windows im Ordner „Gesendet“ (bei Gmail legt Google sie selbst ab).
+- Signatur, Anzeigename und Farbe je Konto: Zahnrad neben dem Kontonamen.
+- Offline: zuletzt geladene Listen und geöffnete Mails bleiben ohne Netz lesbar.
+- Push: neue Mails kommen sofort per Benachrichtigung. Dafür zeigt Android eine dauerhafte,
+  stille Meldung „Wartet auf neue E-Mails“ (kann in den Android-Einstellungen ausgeblendet werden).
+  Tipp: Einstellungen → Apps → SimpleMail → Akku → „Nicht eingeschränkt“, damit Push zuverlässig bleibt.
+
+Noch nicht enthalten (folgt laut Plan)
+- 0.5: Spam-/Phishing-Schutz, Tracking-Schutz, Abmelden, Onlinetermine und Einladungen.
+
+Für Entwickler
+- Bauen: ./gradlew assembleRelease (Android SDK 37.1, JDK 21, Gradle 9.9; keystore.properties nicht im Repo)
+- Tests: ./run-tests.sh (startet den hoodiecrow-Testserver IMAP 1143 / SMTP 2525 und führt Unit- und
+  Oberflächentests mit Robolectric aus; Screenshots landen in screenshots/)

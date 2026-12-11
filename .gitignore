@@ -30,3 +30,18 @@ Daten/
 *.key
 google.json
 .env
+
+# --- Android ---
+android/build/
+android/app/build/
+android/.gradle/
+android/.kotlin/
+android/local.properties
+keystore.properties
+*.jks
+*.keystore
+*.apk
+android/test-server/node_modules/
+android/test-server/server.log
+android/test-server/server.pid
+android/screenshots/
