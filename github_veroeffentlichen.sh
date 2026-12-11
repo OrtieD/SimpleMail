@@ -2,7 +2,7 @@
 # SimpleMail auf GitHub veröffentlichen bzw. aktualisieren (Benutzer OrtieD, Repo SimpleMail).
 #
 #   bash github_veroeffentlichen.sh              → Quellcode hochladen (erstes Mal: Repo anlegen)
-#   bash github_veroeffentlichen.sh --release    → zusätzlich Release mit Mac-App + Windows-Zip
+#   bash github_veroeffentlichen.sh --release    → zusätzlich Release mit Mac-App, Windows-Zip und Android-APK
 #
 # Für das Release: Windows-Dateien in „Downloads“ oder als Teile in „Claude outputs/release-<Version>/“.
 set -euo pipefail
@@ -66,7 +66,7 @@ git config user.email "${UID_GH}+${OWNER}@users.noreply.github.com"
 
 git add -A
 # Sicherheitsnetz: nichts Großes oder Privates hochladen
-BAD=$(git diff --cached --name-only | grep -Ei '\.(zip|dmg|exe|p12|pem|key|app/|log)$|^build/|^\.build/|^Claude outputs/|^Cache/|^Daten/|node_modules/|google\.json' || true)
+BAD=$(git diff --cached --name-only | grep -Ei '\.(zip|dmg|exe|apk|jks|keystore|p12|pem|key|app/|log)$|keystore\.properties|^build/|^\.build/|^Claude outputs/|^Cache/|^Daten/|node_modules/|google\.json' || true)
 [ -z "$BAD" ] || { echo "$BAD"; git reset -q; fail "Diese Dateien dürfen nicht hoch – Vorgang abgebrochen."; }
 BIG=$(git diff --cached --name-only -z | xargs -0 -I{} sh -c 'f="{}"; [ -f "$f" ] && [ $(stat -f%z "$f") -gt 5000000 ] && echo "$f"' || true)
 [ -z "$BIG" ] || { echo "$BIG"; git reset -q; fail "Dateien über 5 MB gefunden – Vorgang abgebrochen."; }
@@ -128,6 +128,30 @@ if [ "$RELEASE" = 1 ]; then
     fi
     FILES+=("$OUT/$DEST")
   done
+  # Android: neueste APK aus „Claude outputs/release-android-<Version>/“ (Teile .part00, .part01 …, per SHA256SUMS geprüft)
+  ADIR=$(ls -d "Claude outputs"/release-android-*/ 2>/dev/null | sed 's:/$::' | sort -t- -k3 -V | tail -1 || true)
+  if [ -n "$ADIR" ]; then
+    AVER=${ADIR##*release-android-}
+    APK="SimpleMail-Android-$AVER.apk"
+    if ls "$ADIR/$APK.part"* >/dev/null 2>&1; then
+      cat "$ADIR/$APK.part"* > "$OUT/$APK"
+    elif [ -f "$ADIR/$APK" ]; then
+      cp "$ADIR/$APK" "$OUT/$APK"
+    fi
+    if [ -f "$OUT/$APK" ]; then
+      if [ -f "$ADIR/SHA256SUMS" ] && grep -q " $APK\$" "$ADIR/SHA256SUMS"; then
+        WANT=$(grep " $APK\$" "$ADIR/SHA256SUMS" | cut -d' ' -f1)
+        HAVE=$(shasum -a 256 "$OUT/$APK" | cut -d' ' -f1)
+        [ "$WANT" = "$HAVE" ] || fail "$APK: Prüfsumme stimmt nicht – Teile unvollständig."
+        echo "$APK zusammengesetzt (Prüfsumme ok)."
+      else
+        echo "Hinweis: keine Prüfsumme für $APK – trotzdem angehängt."
+      fi
+      FILES+=("$OUT/$APK")
+    else
+      echo "Hinweis: $APK nicht gefunden – Android wird übersprungen."
+    fi
+  fi
   [ ${#FILES[@]} -gt 0 ] || fail "Keine Programme gefunden – kein Release angelegt."
   if gh release view "$TAG" -R "$OWNER/$REPO" >/dev/null 2>&1; then
     gh release upload "$TAG" "${FILES[@]}" --clobber -R "$OWNER/$REPO"
