@@ -1681,10 +1681,12 @@ struct ComposeView: View {
         return ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)
     }
 
+    /// 2.52: AppKit-Eingabefeld statt SwiftUI-TextField – Cc und Betreff ließen sich sonst nicht anklicken/ausfüllen
     func field(_ label: String, _ text: Binding<String>) -> some View {
         HStack {
             Text(label).ink(.secondary).frame(width: 64, alignment: .trailing)
-            TextField("", text: text).textFieldStyle(.plain)
+            ComposeTextField(text: text, focusOnAppear: label == "An:" && text.wrappedValue.isEmpty)
+                .frame(maxWidth: .infinity, minHeight: 20)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
@@ -1753,6 +1755,58 @@ struct ComposeView: View {
             saveDraft(thenClose: true)
         } else if answer == .alertThirdButtonReturn {
             dismiss()
+        }
+    }
+}
+
+/// 2.52: Einzeiliges Eingabefeld (NSTextField) für das Verfassen-Fenster.
+/// Nimmt Klicks über die ganze Breite an und übernimmt jede Eingabe sofort in die Bindung.
+struct ComposeTextField: NSViewRepresentable {
+    @Binding var text: String
+    var focusOnAppear = false
+
+    func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
+
+    func makeNSView(context: Context) -> NSTextField {
+        let f = NSTextField(string: text)
+        f.isBordered = false
+        f.isBezeled = false
+        f.drawsBackground = false
+        f.focusRingType = .none
+        f.isEditable = true
+        f.isSelectable = true
+        f.font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
+        f.lineBreakMode = .byTruncatingTail
+        f.cell?.usesSingleLineMode = true
+        f.cell?.isScrollable = true
+        f.cell?.wraps = false
+        f.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        f.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        f.delegate = context.coordinator
+        if focusOnAppear {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { f.window?.makeFirstResponder(f) }
+        }
+        return f
+    }
+
+    func updateNSView(_ f: NSTextField, context: Context) {
+        context.coordinator.text = $text
+        guard f.stringValue != text else { return }
+        // von außen geändert (z. B. Vorschlag übernommen): Text setzen, Schreibmarke ans Ende
+        f.stringValue = text
+        if let ed = f.currentEditor() {
+            ed.selectedRange = NSRange(location: (text as NSString).length, length: 0)
+        }
+    }
+
+    final class Coordinator: NSObject, NSTextFieldDelegate {
+        var text: Binding<String>
+        init(text: Binding<String>) { self.text = text }
+
+        func controlTextDidChange(_ note: Notification) {
+            guard let f = note.object as? NSTextField else { return }
+            let value = f.stringValue
+            if text.wrappedValue != value { text.wrappedValue = value }
         }
     }
 }
