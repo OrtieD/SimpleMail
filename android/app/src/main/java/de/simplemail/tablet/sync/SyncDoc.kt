@@ -157,7 +157,7 @@ object SyncDoc {
                     color = e.optString("color"), updatedAt = ts(e),
                     signature = e.optString("signature"), signatureHtml = e.optString("signatureHtml"),
                     sigUpdatedAt = e.optLong("sigUpdatedAt"), colorUpdatedAt = e.optLong("colorUpdatedAt"),
-                    fromSync = true, allowInvalidCerts = e.optBoolean("allowInvalidCerts"),
+                    fromSync = true, allowInvalidCerts = false,   // 1.1.2: nie aus dem Sync übernehmen – auf dem Tablet selbst einschalten
                 )
                 changed = true
                 continue

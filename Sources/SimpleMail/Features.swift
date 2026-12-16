@@ -424,20 +424,23 @@ enum AttachmentRisk { case none, dangerous, blocked }
 
 /// Gefährliche Anhänge – gleiche Einstufung wie in der Windows-Version (ab 3.2.10)
 enum DangerousFiles {
-    /// Programme und Skripte: werden nie direkt geöffnet, nur gesichert
+    /// Programme und Skripte: werden nie direkt geöffnet, nur gesichert.
+    /// 2.53: gemeinsame Liste für Mac, Windows und Android (u. a. .rdp, .wsb, .jnlp, .dll, .mobileconfig, .dylib neu)
     static let blocked: Set<String> = [
         "exe", "msi", "msp", "mst", "msix", "msixbundle", "appx", "appxbundle", "appinstaller", "bat", "cmd",
-        "com", "scr", "pif", "cpl", "vb", "vbs", "vbe", "js", "jse", "ws", "wsf", "wsc", "wsh", "sct", "ps1", "ps1xml", "ps2", "psc1",
-        "psd1", "psm1", "hta", "chm", "hlp", "jar", "lnk", "url", "website", "scf", "reg", "msc", "inf", "gadget", "application",
-        "appref-ms", "xbap", "settingcontent-ms", "library-ms", "search-ms", "searchconnector-ms", "diagcab", "cab", "xll", "shs",
-        "app", "pkg", "mpkg", "command", "tool", "sh", "py", "pyw", "pyc", "pl", "rb", "workflow", "action", "terminal",
-        "scpt", "scptd", "applescript", "webloc", "inetloc", "fileloc", "prefpane", "kext", "plugin", "osax",
+        "com", "scr", "pif", "cpl", "vb", "vbs", "vbe", "js", "jse", "ws", "wsf", "wsc", "wsh", "sct", "ps1", "ps1xml", "ps2", "ps2xml",
+        "psc1", "psc2", "psd1", "psm1", "msh", "msh1", "msh2", "mshxml", "msh1xml", "msh2xml", "hta", "chm", "hlp", "jar", "jnlp", "lnk",
+        "url", "website", "scf", "reg", "msc", "inf", "gadget", "application", "appref-ms", "xbap", "vsto", "settingcontent-ms",
+        "library-ms", "search-ms", "searchconnector-ms", "diagcab", "cab", "xll", "shs", "rdp", "wsb", "iqy", "slk", "dll", "ocx", "sys",
+        "drv", "app", "pkg", "mpkg", "command", "tool", "sh", "py", "pyw", "pyc", "pl", "rb", "workflow", "action", "terminal",
+        "scpt", "scptd", "applescript", "webloc", "inetloc", "fileloc", "prefpane", "kext", "plugin", "osax", "mobileconfig", "dylib",
+        "bundle", "apk", "apks", "xapk", "apkm", "aab", "dex",
     ]
     /// Können Makros/Programme enthalten: nur nach Rückfrage öffnen
     static let dangerous: Set<String> = [
         "iso", "img", "vhd", "vhdx", "udf", "dmg", "docm", "dotm", "xlsm", "xltm", "xlam", "xla", "xlm",
         "pptm", "potm", "ppam", "ppsm", "sldm", "one", "onepkg", "accde", "accdb", "mdb", "mde", "ade", "adp", "html", "htm", "xhtml",
-        "mht", "mhtml", "svg", "shtml",
+        "mht", "mhtml", "svg", "shtml", "xml", "zip", "7z", "rar",
     ]
 
     /// Dateiname ohne Steuer-/Richtungszeichen, ohne „/“ und „:“, ohne Punkte/Leerzeichen am Anfang und Ende

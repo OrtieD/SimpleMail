@@ -27,6 +27,16 @@ Neu in 2.1
   Erinnerungen und Bild-Freigaben – über den versteckten Ordner „SimpleMail-Sync“ im eigenen Postfach.
   Auf allen Geräten unter Einstellungen → Offline & Sync dasselbe Konto wählen.
 
+Neu in 3.2.47 (Sicherheitscheck Dezember 2026)
+- Electron 45.7.0 (aktuelle Sicherheitskorrekturen des eingebauten Chromium), imapflow 2.15, mailparser 3.15,
+  nodemailer 10.6.
+- Weitere gefährliche Anhänge werden nie direkt geöffnet, nur gesichert: u. a. Remotedesktop-Dateien (.rdp),
+  Windows-Sandbox (.wsb), Java Web Start (.jnlp), Office-Add-ins (.vsto), Excel-Abfragen (.iqy/.slk),
+  Programmbibliotheken (.dll/.ocx/.sys) und Mac-Profile (.mobileconfig). Die Liste ist jetzt auf Windows,
+  Mac und Tablet identisch.
+- Kommt ein Konto per Synchronisation neu auf diesen PC, ist „Zertifikat nicht prüfen“ immer aus
+  (bei Bedarf in den Kontoeinstellungen selbst einschalten).
+
 Neu in 3.2.46
 - Erneut senden: bei gesendeten bzw. eigenen E-Mails Knopf „Erneut senden“ (Lesebereich und Mail-Fenster),
   Rechtsklick → Erneut senden, Menü E-Mail → Erneut senden oder Strg+Umschalt+D. Öffnet die E-Mail mit
@@ -182,7 +192,7 @@ Neu in 3.2.21 (Sicherheit)
   und lädt keine externen Bilder.
 - Synchronisation: Es werden nur Sync-Daten übernommen, die SimpleMail selbst im eigenen Postfach
   abgelegt hat – keine von außen zugestellten.
-- Electron 45.3.2.
+- Electron 45.7.0.
 
 Neu in 3.2.20
 - Gelesen bleibt gelesen: Eine geöffnete oder markierte Mail springt nicht mehr durch einen

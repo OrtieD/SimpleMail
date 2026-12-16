@@ -1345,6 +1345,8 @@ function applyDoc(doc) {
       const a = { id: crypto.randomUUID(), updatedAt: ts(e), sigUpdatedAt: e.sigUpdatedAt || 0,
         color: e.color || '', colorUpdatedAt: e.colorUpdatedAt || 0, fromSync: true };
       for (const f of ACCOUNT_FIELDS.concat(SIG_FIELDS)) if (e[f] !== undefined) a[f] = e[f];
+      // 3.2.47: „Zertifikat nicht prüfen“ nie aus dem Sync übernehmen – auf diesem Gerät selbst einschalten
+      a.allowInvalidCerts = false;
       accounts.push(a);
       accountsChanged = true;
     } else {
@@ -1587,12 +1589,16 @@ async function syncNow() {
 
 // ---------------------------------------------------------------- Dateien
 
-/** Programme und Skripte: werden nie direkt aus SimpleMail geöffnet, nur gesichert */
+/** Programme und Skripte: werden nie direkt aus SimpleMail geöffnet, nur gesichert.
+ *  3.2.47: gemeinsame Liste für Windows, Mac und Android (u. a. .rdp, .wsb, .jnlp, .dll, .mobileconfig neu) */
 const BLOCKED_EXT = new Set(['exe', 'msi', 'msp', 'mst', 'msix', 'msixbundle', 'appx', 'appxbundle', 'appinstaller', 'bat', 'cmd',
-  'com', 'scr', 'pif', 'cpl', 'vb', 'vbs', 'vbe', 'js', 'jse', 'ws', 'wsf', 'wsc', 'wsh', 'sct', 'ps1', 'ps1xml', 'ps2', 'psc1',
-  'psd1', 'psm1', 'hta', 'chm', 'hlp', 'jar', 'lnk', 'url', 'website', 'scf', 'reg', 'msc', 'inf', 'gadget', 'application',
-  'appref-ms', 'xbap', 'settingcontent-ms', 'library-ms', 'search-ms', 'searchconnector-ms', 'diagcab', 'cab', 'xll', 'shs',
-  'app', 'pkg', 'mpkg', 'command', 'sh', 'py', 'pyw', 'pyc', 'pl', 'rb', 'workflow', 'action', 'terminal']);
+  'com', 'scr', 'pif', 'cpl', 'vb', 'vbs', 'vbe', 'js', 'jse', 'ws', 'wsf', 'wsc', 'wsh', 'sct', 'ps1', 'ps1xml', 'ps2', 'ps2xml',
+  'psc1', 'psc2', 'psd1', 'psm1', 'msh', 'msh1', 'msh2', 'mshxml', 'msh1xml', 'msh2xml', 'hta', 'chm', 'hlp', 'jar', 'jnlp', 'lnk',
+  'url', 'website', 'scf', 'reg', 'msc', 'inf', 'gadget', 'application', 'appref-ms', 'xbap', 'vsto', 'settingcontent-ms',
+  'library-ms', 'search-ms', 'searchconnector-ms', 'diagcab', 'cab', 'xll', 'shs', 'rdp', 'wsb', 'iqy', 'slk', 'dll', 'ocx', 'sys',
+  'drv', 'app', 'pkg', 'mpkg', 'command', 'tool', 'sh', 'py', 'pyw', 'pyc', 'pl', 'rb', 'workflow', 'action', 'terminal',
+  'scpt', 'scptd', 'applescript', 'webloc', 'inetloc', 'fileloc', 'prefpane', 'kext', 'plugin', 'osax', 'mobileconfig', 'dylib',
+  'bundle', 'apk', 'apks', 'xapk', 'apkm', 'aab', 'dex']);
 /** Können Makros/Programme enthalten: nur nach Rückfrage öffnen */
 const DANGEROUS_EXT = new Set(['iso', 'img', 'vhd', 'vhdx', 'udf', 'dmg', 'docm', 'dotm', 'xlsm', 'xltm', 'xlam', 'xla', 'xlm',
   'pptm', 'potm', 'ppam', 'ppsm', 'sldm', 'one', 'onepkg', 'accde', 'accdb', 'mdb', 'mde', 'ade', 'adp', 'html', 'htm', 'xhtml',

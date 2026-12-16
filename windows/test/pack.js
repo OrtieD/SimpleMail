@@ -3,7 +3,7 @@ const { flipFuses, FuseVersion, FuseV1Options } = require('@electron/fuses');
 const path = require('path');
 (async () => {
   const out = await packager({ dir: path.resolve(__dirname, '../app'), out: path.resolve(__dirname, '../dist'), platform: 'win32', arch: 'x64',
-    electronVersion: '45.3.2', asar: true, overwrite: true, name: 'SimpleMail', executableName: 'SimpleMail',
+    electronVersion: '45.7.0', asar: true, overwrite: true, name: 'SimpleMail', executableName: 'SimpleMail',
     icon: path.resolve(__dirname, '../app/assets/icon.ico'), appCopyright: 'Ortwin', prune: true,
     win32metadata: { CompanyName: 'Ortwin', FileDescription: 'SimpleMail', ProductName: 'SimpleMail' },
     ignore: [/^\/node_modules\/\.package-lock\.json$/] });

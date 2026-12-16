@@ -1,8 +1,8 @@
-SimpleMail für Android-Tablets – Version 1.1.1
+SimpleMail für Android-Tablets – Version 1.1.2
 =======================================================
 
 Installation auf dem Tablet (Lenovo Pad Pro Gen 2, Android 16)
-1. SimpleMail-Android-1.1.1.apk auf das Tablet laden (z. B. Google Drive, USB oder Browser).
+1. SimpleMail-Android-1.1.2.apk auf das Tablet laden (z. B. Google Drive, USB oder Browser).
 2. Die Datei antippen. Beim ersten Mal fragt Android nach der Erlaubnis
    „Unbekannte Apps installieren“ für die App, mit der du die Datei öffnest (Dateien/Drive/Browser) – erlauben.
 3. „Installieren“ antippen. Spätere Versionen einfach darüber installieren, Konten bleiben erhalten.
@@ -12,6 +12,12 @@ Erster Start
   Posteo und mailbox.org werden die Server automatisch eingetragen, sonst unter „Server-Einstellungen …“.
 - Bei Gmail/iCloud/Outlook mit Zwei-Faktor-Anmeldung ein App-Passwort verwenden.
 - Weitere Konten über das + oben links.
+
+Neu in 1.1.2 (Sicherheitscheck Dezember 2026)
+- Weitere gefährliche Anhänge werden nie geöffnet, nur gesichert: u. a. Remotedesktop-Dateien (.rdp),
+  Windows-Sandbox (.wsb), Java Web Start (.jnlp), Office-Add-ins (.vsto), Excel-Abfragen (.iqy/.slk),
+  Programmbibliotheken (.dll) und Mac-Profile (.mobileconfig). Gleiche Liste wie Mac 2.53 und Windows 3.2.47.
+- Kommt ein Konto per Synchronisation neu aufs Tablet, ist „Zertifikat nicht prüfen“ immer aus.
 
 Neu in 1.1.1
 - Hochformat: immer zwei Spalten (Liste + Mail, Ordner über ☰) – auch auf breiten Tablets wie dem Lenovo Pad Pro.

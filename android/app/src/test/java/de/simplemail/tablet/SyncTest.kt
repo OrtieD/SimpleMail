@@ -37,7 +37,7 @@ class SyncTest {
               "imapHost":"127.0.0.1","imapPort":1143,"smtpHost":"127.0.0.1","smtpPort":2525,"allowInvalidCerts":false,
               "signature":"Gruß vom PC","signatureHtml":"","updatedAt":$now,"sigUpdatedAt":$now,"color":"#e0464e","colorUpdatedAt":$now},
            "bob@example.com":{"displayName":"Bob","email":"bob@example.com","username":"bob","imapHost":"imap.example.com","imapPort":993,
-              "smtpHost":"smtp.example.com","smtpPort":587,"allowInvalidCerts":false,"signature":"","signatureHtml":"","updatedAt":$now,"sigUpdatedAt":0},
+              "smtpHost":"smtp.example.com","smtpPort":587,"allowInvalidCerts":true,"signature":"","signatureHtml":"","updatedAt":$now,"sigUpdatedAt":0},
            "alt@test.local":{"email":"alt@test.local","deleted":true,"updatedAt":$now}
          },
          "snippets":{"s1":{"id":"s1","title":"Gruß","text":"Viele Grüße","updatedAt":$now}},
@@ -105,6 +105,8 @@ class SyncTest {
         val bob = accs.first { it.email == "bob@example.com" }
         assertTrue(bob.fromSync); assertFalse(store.hasPassword(bob.id))
         assertEquals(Security.SSL, bob.imapSecurity); assertEquals(Security.STARTTLS, bob.smtpSecurity); assertEquals("bob", bob.username)
+        // 1.1.2: „Zertifikat nicht prüfen“ wird bei neuen Konten nie aus dem Sync übernommen
+        assertFalse(bob.allowInvalidCerts)
         // auf dem PC gelöschtes Konto ist weg
         assertNull(accs.firstOrNull { it.email == "alt@test.local" })
         // Bereiche und Einstellungen unverändert mitgeführt, prefs nie angewendet

@@ -100,7 +100,11 @@ class SicherheitTest {
         // Programme/Apps gesperrt, auch getarnt mit Leerzeichen/Punkt/Steuerzeichen am Ende
         for (n in listOf("rechnung.apk", "Rechnung.pdf.exe", "x.exe ", "x.exe.", "foto‮gpj.apk", "update.APK", "tool.sh"))
             assertEquals(n, "blocked", Security.fileRisk(n))
+        // 1.1.2: gemeinsame Liste mit Windows/Mac
+        for (n in listOf("zugang.rdp", "sandbox.wsb", "start.jnlp", "addin.vsto", "daten.iqy", "tabelle.slk", "hilfe.dll", "profil.mobileconfig", "lib.dylib"))
+            assertEquals(n, "blocked", Security.fileRisk(n))
         for (n in listOf("Bericht.docm", "seite.html", "daten.zip")) assertEquals(n, "dangerous", Security.fileRisk(n))
+        for (n in listOf("archiv.7z", "paket.rar", "daten.xml")) assertEquals(n, "dangerous", Security.fileRisk(n))
         for (n in listOf("Rechnung.pdf", "Foto.jpg", "Brief.docx")) assertEquals(n, "", Security.fileRisk(n))
         assertFalse(Security.cleanFileName("../../etc/passwd").startsWith("."))
         assertFalse(Security.cleanFileName("../../etc/passwd").contains("/"))
