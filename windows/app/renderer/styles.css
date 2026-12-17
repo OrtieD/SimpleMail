@@ -624,3 +624,5 @@ button.small, .btn.small, .primary.small { padding: 3px 10px; font-size: 12.5px;
   .privacy-banner.ok { background: #14321e; }
   .privacy-banner .pv-mark { stroke: #1b1b1b; }
 }
+/* 3.2.48: Hinweis statt Warnung bei Absendern, die als „Kein Spam“ markiert sind */
+.auth-note { color: var(--muted, #666); font-size: 12px; }

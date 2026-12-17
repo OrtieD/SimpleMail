@@ -102,13 +102,26 @@ fun ReadPane(vm: AppViewModel, state: UiState) {
                 }
             }
             // Warnungen: Phishing, gefälschter Absender, irreführende Links (wie Windows/Mac)
-            if (c != null && c.warnings.isNotEmpty()) {
+            val shownWarnings = if (c == null) emptyList() else de.simplemail.tablet.logic.Security.visibleWarnings(h.fromAddress, c.warnings, state.trusted)
+            if (c != null && shownWarnings.isNotEmpty()) {
                 Spacer(Modifier.height(12.dp))
                 Surface(color = Color(0xFFFDECEA), shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth().testTag("security-warn")) {
                     Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                         Text("Vorsicht – mögliche Betrugs-Mail", fontWeight = FontWeight.SemiBold, color = Color(0xFF9B1C1C))
-                        c.warnings.forEach { Text("• $it", color = Color(0xFF9B1C1C), fontSize = 14.sp) }
+                        shownWarnings.forEach { Text("• $it", color = Color(0xFF9B1C1C), fontSize = 14.sp) }
+                        // 1.1.3: nur Absenderprüfung fehlgeschlagen → „Kein Spam“ (Absender ist echt)
+                        if (!vm.isJunkMail(h) && shownWarnings.all { de.simplemail.tablet.logic.Security.isAuthWarning(it) })
+                            TextButton(onClick = { vm.markNotSpamHere(h) }, modifier = Modifier.heightIn(min = 48.dp).testTag("act-not-spam-here")) {
+                                Text("✓ Kein Spam", fontSize = 15.sp)
+                            }
                     }
+                }
+            } else if (c != null && c.warnings.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth().testTag("auth-note"), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Absenderprüfung fehlgeschlagen – du hast ${h.fromAddress} als „Kein Spam“ markiert.", Modifier.weight(1f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                    TextButton(onClick = { vm.warnAgain(h) }, modifier = Modifier.heightIn(min = 48.dp).testTag("act-warn-again")) { Text("Wieder warnen") }
                 }
             }
             if (c?.unsubscribe != null) {

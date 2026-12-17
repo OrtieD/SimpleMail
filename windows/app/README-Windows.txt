@@ -27,6 +27,13 @@ Neu in 2.1
   Erinnerungen und Bild-Freigaben – über den versteckten Ordner „SimpleMail-Sync“ im eigenen Postfach.
   Auf allen Geräten unter Einstellungen → Offline & Sync dasselbe Konto wählen.
 
+Neu in 3.2.48
+- „Kein Spam“ direkt in der roten Phishing-Warnung: Schlägt nur die Absenderprüfung fehl (DMARC/SPF/DKIM),
+  etwa bei Newslettern über fremde Versanddienste, lässt sich der Absender mit „✓ Kein Spam“ als echt markieren.
+  Danach zeigt SimpleMail bei ihm statt der Warnung nur noch einen kleinen Hinweis („Wieder warnen“ macht das
+  rückgängig). Warnungen zu nachgeahmten Firmen, falschen Absendernamen und irreführenden Links bleiben immer.
+  Die Markierung gilt auf Mac, Windows und Tablet (vertrauenswürdige Absender werden synchronisiert).
+
 Neu in 3.2.47 (Sicherheitscheck Dezember 2026)
 - Electron 45.7.0 (aktuelle Sicherheitskorrekturen des eingebauten Chromium), imapflow 2.15, mailparser 3.15,
   nodemailer 10.6.

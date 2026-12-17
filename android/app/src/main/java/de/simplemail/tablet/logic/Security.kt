@@ -183,6 +183,14 @@ object Security {
     }
 
     /** DMARC fehlgeschlagen oder (ohne DMARC) SPF fehlgeschlagen – der Absender ist womöglich gefälscht */
+    /** Warnung nur wegen fehlgeschlagener Absenderprüfung (DMARC/SPF/DKIM) – lässt sich per „Kein Spam“ ausblenden (1.1.3) */
+    fun isAuthWarning(w: String): Boolean = w.contains("(DMARC fehlgeschlagen)") || w.contains("(SPF)") || w.contains("(DKIM)")
+
+    /** Bei Absendern, die als „Kein Spam“ markiert sind, keine rote Warnung nur wegen der Absenderprüfung.
+     *  Warnungen zu nachgeahmten Firmen, falschen Absendernamen oder irreführenden Links bleiben immer. */
+    fun visibleWarnings(fromAddress: String, all: List<String>, trusted: Set<String>): List<String> =
+        if (fromAddress.trim().lowercase() in trusted) all.filterNot { isAuthWarning(it) } else all
+
     fun authFailed(authResults: String?): Boolean {
         val ar = authResults.orEmpty().lowercase()
         if (ar.isEmpty()) return false

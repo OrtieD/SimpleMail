@@ -106,6 +106,12 @@ class SicherheitTest {
         for (n in listOf("Bericht.docm", "seite.html", "daten.zip")) assertEquals(n, "dangerous", Security.fileRisk(n))
         for (n in listOf("archiv.7z", "paket.rar", "daten.xml")) assertEquals(n, "dangerous", Security.fileRisk(n))
         for (n in listOf("Rechnung.pdf", "Foto.jpg", "Brief.docx")) assertEquals(n, "", Security.fileRisk(n))
+        // 1.1.3: „Kein Spam“ blendet nur Warnungen zur Absenderprüfung aus
+        val w = listOf("Der Mailserver konnte nicht bestätigen, dass die Mail wirklich von x.de stammt (DMARC fehlgeschlagen).",
+            "Ein Link zeigt „a“, führt aber zu „b“.")
+        assertEquals(w, Security.visibleWarnings("info@x.de", w, emptySet()))
+        assertEquals(listOf(w[1]), Security.visibleWarnings("Info@X.de", w, setOf("info@x.de")))
+        assertTrue(Security.isAuthWarning("Die Absenderprüfung des Mailservers ist fehlgeschlagen (SPF) – Absender evtl. gefälscht."))
         assertFalse(Security.cleanFileName("../../etc/passwd").startsWith("."))
         assertFalse(Security.cleanFileName("../../etc/passwd").contains("/"))
         assertEquals("_con.txt", Security.cleanFileName("con.txt"))

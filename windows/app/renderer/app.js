@@ -1384,6 +1384,33 @@ async function markSpam(m, block) {
   }
 }
 
+/** Warnung nur wegen fehlgeschlagener Absenderprüfung (DMARC/SPF/DKIM) – lässt sich per „Kein Spam“ ausblenden */
+const isAuthWarning = (w) => /\((DMARC fehlgeschlagen|SPF|DKIM)\)/.test(w);
+/** 3.2.48: Bei Absendern, die als „Kein Spam“ markiert sind, keine rote Warnung nur wegen der Absenderprüfung.
+ *  Warnungen zu nachgeahmten Firmen, falschen Absendernamen oder irreführenden Links bleiben immer. */
+function visibleWarnings(m, body) {
+  const all = (body && body.warnings) || [];
+  return isTrusted((m.fromAddress || '').toLowerCase()) ? all.filter((w) => !isAuthWarning(w)) : all;
+}
+
+/** „Kein Spam“ direkt in der Warnung einer Mail, die nicht im Spam-Ordner liegt */
+function markNotSpamHere(m) {
+  const a = (m.fromAddress || '').toLowerCase();
+  if (!a) return;
+  const d = `@${a.split('@')[1] || ''}`;
+  for (const k of [a, d]) if (isBlockedAddr(k)) unblockSender(k);
+  S.settings.trusted[a] = { updatedAt: now(), deleted: false };
+  saveSettings();
+  renderDetail(true);
+  toast(`Kein Spam – bei ${a} erscheint künftig nur noch ein Hinweis statt der Warnung`);
+}
+
+function warnAgain(m) {
+  const a = (m.fromAddress || '').toLowerCase();
+  if (a && S.settings.trusted[a]) { S.settings.trusted[a] = { updatedAt: now(), deleted: true }; saveSettings(); }
+  renderDetail(true);
+}
+
 async function markNotSpam(m) {
   const a = m.fromAddress.toLowerCase();
   const d = `@${a.split('@')[1] || ''}`;
@@ -2980,11 +3007,16 @@ function renderDetail(force = false) {
     el.innerHTML = html;
     return;
   }
-  if (body.warnings && body.warnings.length) {
+  const shownWarnings = visibleWarnings(m, body);
+  if (shownWarnings.length) {
     html += `<div class="banner danger-banner">⚠<div><b>Vorsicht – möglicher Betrugsversuch (Phishing)</b>
-      ${body.warnings.map((w) => `<div>${esc(w)}</div>`).join('')}
+      ${shownWarnings.map((w) => `<div>${esc(w)}</div>`).join('')}
       <div class="muted">Keine Links anklicken, keine Daten eingeben. Im Zweifel den Absender auf bekanntem Weg kontaktieren.</div></div>
-      ${folderRole(m) !== 'junk' ? `<button class="btn" data-act="spam-menu">${icon('junk')} Spam</button>` : ''}</div>`;
+      ${folderRole(m) !== 'junk' ? `${shownWarnings.every(isAuthWarning) ? '<button class="btn" data-act="not-spam-here" title="Absender ist echt: für diesen Absender statt der Warnung nur noch einen Hinweis zur Absenderprüfung zeigen">✓ Kein Spam</button>' : ''}
+      <button class="btn" data-act="spam-menu">${icon('junk')} Spam</button>` : ''}</div>`;
+  } else if ((body.warnings || []).length) {
+    html += `<div class="banner info-banner auth-note"><span>Absenderprüfung fehlgeschlagen – du hast ${esc(m.fromAddress)} als „Kein Spam“ markiert.</span>
+      <button class="btn" data-act="warn-again" title="Wieder als möglichen Betrugsversuch warnen">Wieder warnen</button></div>`;
   }
   if (body.unsubscribe && folderRole(m) !== 'junk') {
     html += `<div class="banner info-banner">${icon('news')}<span>Newsletter – du kannst dich mit einem Klick abmelden.</span>
@@ -3215,7 +3247,7 @@ async function openInWindow(m) {
     text: body.text || '',
     imagesBlocked: !!body.html && !allow && hasRemoteContent(body.html),
     privacyBanner: body.html ? trackerBanner(body, allow, 'viewer') : '',
-    warnings: body.warnings || [],
+    warnings: visibleWarnings(m, body),
     isFlagged: !!m.isFlagged,
     canResend: canResend(m),
     attachments: visibleAttachments(body).map((a) => ({ key: a.key, filename: a.filename, size: fmtSize(a.size), risk: attRisk(a) })),
@@ -5095,6 +5127,8 @@ document.addEventListener('click', (e) => {
     case 'move-menu': if (m) { const r = el.getBoundingClientRect(); showMoveMenu(m, r.left, r.bottom + 4); } break;
     case 'spam-menu': if (m) { const r = el.getBoundingClientRect(); showMenu(r.left, r.bottom + 4, spamMenuItems(m)); } break;
     case 'not-spam': if (m) markNotSpam(m); break;
+    case 'not-spam-here': if (m) markNotSpamHere(m); break;
+    case 'warn-again': if (m) warnAgain(m); break;
     case 'unsubscribe': if (m) unsubscribe(m); break;
     case 'toggle-cal': toggleCalendar(); break;
     case 'cal-reload': S.events = null; renderCalendar(); loadEvents(true); break;

@@ -688,6 +688,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(info = "In den Posteingang verschoben – Absender wird nicht mehr als Spam aussortiert.") }
     }
 
+    /** „Kein Spam“ direkt in der Warnung einer Mail, die nicht im Spam-Ordner liegt (1.1.3) */
+    fun markNotSpamHere(h: MailHeader) {
+        val a = h.fromAddress.trim().lowercase()
+        if (a.isEmpty()) return
+        val d = "@" + a.substringAfter('@')
+        val bl = syncState.section("blocked")
+        for (k in listOf(a, d)) if (bl.optJSONObject(k)?.optBoolean("deleted") == false) removeKept("blocked", k)
+        putKept("trusted", a, org.json.JSONObject().put("deleted", false))
+        _state.update { it.copy(info = "Kein Spam – bei $a erscheint künftig nur noch ein Hinweis statt der Warnung.") }
+    }
+
+    /** „Wieder warnen“: Markierung „Kein Spam“ aufheben */
+    fun warnAgain(h: MailHeader) {
+        val a = h.fromAddress.trim().lowercase()
+        if (a in _state.value.trusted) removeKept("trusted", a)
+    }
+
     /** Abmelden wie mail:unsubscribe in Windows: One-Click per POST, sonst Abmelde-Mail, sonst Link im Browser */
     fun unsubscribe(h: MailHeader, u: de.simplemail.tablet.logic.Security.Unsubscribe, openUrl: (String) -> Unit) {
         viewModelScope.launch {

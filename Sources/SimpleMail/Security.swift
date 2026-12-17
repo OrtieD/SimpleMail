@@ -465,6 +465,35 @@ extension MailStore {
         }
     }
 
+    /// Warnung nur wegen fehlgeschlagener Absenderprüfung (DMARC/SPF/DKIM) – lässt sich per „Kein Spam“ ausblenden
+    nonisolated static func isAuthWarning(_ w: String) -> Bool {
+        w.contains("(DMARC fehlgeschlagen)") || w.contains("(SPF)") || w.contains("(DKIM)")
+    }
+
+    /// 2.54: Bei Absendern, die als „Kein Spam“ markiert sind, keine rote Warnung nur wegen der Absenderprüfung.
+    /// Warnungen zu nachgeahmten Firmen, falschen Absendernamen oder irreführenden Links bleiben immer.
+    func visibleWarnings(_ m: MailMessage, _ all: [String]) -> [String] {
+        let addr = m.fromAddress.lowercased()
+        guard let entry = trusted[addr], !entry.deleted else { return all }
+        return all.filter { !MailStore.isAuthWarning($0) }
+    }
+
+    /// „Kein Spam“ direkt in der Warnung einer Mail, die nicht im Spam-Ordner liegt
+    func markNotSpamHere(_ m: MailMessage) {
+        let addr = m.fromAddress.lowercased()
+        guard !addr.isEmpty else { return }
+        for k in [addr, "@" + MailSecurity.domain(of: addr)] where blocked[k]?.deleted == false {
+            unblockSender(k)
+        }
+        trusted[addr] = TrustEntry(deleted: false, updatedAt: nowMillis())
+    }
+
+    /// „Wieder warnen“: Markierung „Kein Spam“ aufheben
+    func warnAgain(_ m: MailMessage) {
+        let addr = m.fromAddress.lowercased()
+        if trusted[addr] != nil { untrust(addr) }
+    }
+
     func markNotSpam(_ m: MailMessage) async {
         let a = m.fromAddress.lowercased()
         for k in [a, "@" + MailSecurity.domain(of: a)] where blocked[k]?.deleted == false {
@@ -603,14 +632,17 @@ struct SecurityBanners: View {
     let message: MailMessage
     let body_: MessageBody
 
+    /// Angezeigte Warnungen (ohne Absenderprüfung bei Absendern, die als „Kein Spam“ markiert sind)
+    private var shown: [String] { store.visibleWarnings(message, body_.warnings) }
+
     var body: some View {
         VStack(spacing: 0) {
-            if !body_.warnings.isEmpty {
+            if !shown.isEmpty {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Vorsicht – möglicher Betrugsversuch (Phishing)").fontWeight(.semibold)
-                        ForEach(body_.warnings, id: \.self) { Text($0) }
+                        ForEach(shown, id: \.self) { Text($0) }
                         Text("Keine Links anklicken, keine Daten eingeben. Im Zweifel den Absender auf bekanntem Weg kontaktieren.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -619,6 +651,15 @@ struct SecurityBanners: View {
                     .textSelection(.enabled)
                     Spacer(minLength: 0)
                     if !store.isJunkFolder(message) {
+                        if shown.allSatisfy({ MailStore.isAuthWarning($0) }) {
+                            Button {
+                                store.markNotSpamHere(message)
+                            } label: {
+                                Label("Kein Spam", systemImage: "checkmark.shield")
+                            }
+                            .fixedSize()
+                            .help("Absender ist echt: für diesen Absender statt der Warnung nur noch einen Hinweis zur Absenderprüfung zeigen")
+                        }
                         SpamMenu(message: message).fixedSize()
                     }
                 }
@@ -626,6 +667,20 @@ struct SecurityBanners: View {
                 .padding(.vertical, 10)
                 .background(Color.red.opacity(0.12))
                 .overlay(alignment: .leading) { Rectangle().fill(Color.red).frame(width: 4) }
+            } else if !body_.warnings.isEmpty {
+                HStack(spacing: 10) {
+                    Image(systemName: "checkmark.shield").ink(.secondary)
+                    Text("Absenderprüfung fehlgeschlagen – du hast \(message.fromAddress) als „Kein Spam“ markiert.")
+                        .font(.caption)
+                        .ink(.secondary)
+                    Spacer()
+                    Button("Wieder warnen") { store.warnAgain(message) }
+                        .help("Wieder als möglichen Betrugsversuch warnen")
+                }
+                .controlSize(.small)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 6)
+                .background(Color.secondary.opacity(0.08))
             }
             if let info = body_.unsubscribe, !store.isJunkFolder(message) {
                 HStack(spacing: 10) {
