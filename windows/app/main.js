@@ -291,10 +291,12 @@ class Session {
 
   async connect() {
     if (this.client && this.client.usable) return this.client;
-    const c = new ImapFlow(this.imapOptions());
-    c.on('error', () => {});
-    c.on('close', () => { if (this.client === c) this.client = null; });
-    await c.connect();
+    const c = await connectImap(this.imapOptions(), (o) => {
+      const x = new ImapFlow(o);
+      x.on('error', () => {});
+      x.on('close', () => { if (this.client === x) this.client = null; });
+      return x;
+    });
     this.client = c;
     await this.loadFolderList(c);
     return c;
@@ -302,10 +304,12 @@ class Session {
 
   async connectBg() {
     if (this.bgClient && this.bgClient.usable) return this.bgClient;
-    const c = new ImapFlow(this.imapOptions());
-    c.on('error', () => {});
-    c.on('close', () => { if (this.bgClient === c) this.bgClient = null; });
-    await c.connect();
+    const c = await connectImap(this.imapOptions(), (o) => {
+      const x = new ImapFlow(o);
+      x.on('error', () => {});
+      x.on('close', () => { if (this.bgClient === x) this.bgClient = null; });
+      return x;
+    });
     this.bgClient = c;
     return c;
   }
@@ -393,16 +397,20 @@ class Session {
       let backoff = 5000;
       let reconnect = false;
       while (!this.idleStop) {
-        const c = new ImapFlow(this.imapOptions());
-        this.idleClient = c;
-        c.on('error', () => {});
         const notify = () => this.changed();
-        c.on('exists', notify);
-        c.on('expunge', notify);
-        c.on('flags', notify);
+        let closed = null;
         try {
-          const closed = new Promise((res) => c.once('close', res));
-          await c.connect();
+          const c = await connectImap(this.imapOptions(), (o) => {
+            const x = new ImapFlow(o);
+            this.idleClient = x;
+            x.on('error', () => {});
+            x.on('exists', notify);
+            x.on('expunge', notify);
+            x.on('flags', notify);
+            closed = new Promise((res) => x.once('close', res));
+            return x;
+          });
+          if (this.idleStop) { c.logout().catch(() => c.close()); break; }
           await c.mailboxOpen('INBOX');
           send('push-status', this.account.id, c.capabilities.has('IDLE'));
           backoff = 5000;
@@ -440,6 +448,55 @@ class Session {
     if (this.bgClient) this.bgClient.logout().catch(() => {});
     this.bgClient = null;
   }
+}
+
+// 3.2.49: Manche Server (gemeldet: WEB.DE an einem Windows-Rechner) lehnen AUTHENTICATE PLAIN ab, nehmen aber
+// den klassischen LOGIN-Befehl an. Bei „Anmeldung abgelehnt“ deshalb der Reihe nach weitere Anmeldearten versuchen
+// und – falls das Passwort Leerzeichen am Anfang/Ende hat (z. B. beim Einfügen mitkopiert) – auch ohne diese.
+// Die erfolgreiche Variante wird je Server+Benutzer gemerkt.
+const authWorking = new Map();
+const isAuthFailure = (e) => !!(e && (e.authenticationFailed || /AUTHENTICATIONFAILED|authentication failed|Invalid credentials|LOGIN failed/i
+  .test(`${e.message || ''} ${e.responseText || ''} ${e.serverResponseCode || ''}`)));
+function authVariants(pass) {
+  const p = String(pass || '');
+  const list = [{ loginMethod: '', pass: p }, { loginMethod: 'LOGIN', pass: p }, { loginMethod: 'AUTH=LOGIN', pass: p }];
+  if (p.trim() !== p && p.trim()) list.push({ loginMethod: '', pass: p.trim(), trimmed: true }, { loginMethod: 'LOGIN', pass: p.trim(), trimmed: true });
+  return list;
+}
+/** Zuletzt erfolgreiche Anmeldeart (nur Art + „ohne Leerzeichen“, nie das Passwort) nach vorn */
+function sortByKnown(variants, known) {
+  if (!known) return variants;
+  const i = variants.findIndex((v) => v.loginMethod === known.loginMethod && !!v.trimmed === !!known.trimmed);
+  return i > 0 ? [variants[i], ...variants.slice(0, i), ...variants.slice(i + 1)] : variants;
+}
+const AUTH_LABEL = { '': 'Standard (AUTHENTICATE)', LOGIN: 'LOGIN', 'AUTH=LOGIN': 'AUTHENTICATE LOGIN' };
+/** Baut per make(options) einen ImapFlow-Client und verbindet; bei abgelehnter Anmeldung mit den anderen Varianten */
+async function connectImap(options, make) {
+  const key = `${String(options.host).toLowerCase()}|${String(options.auth.user || '').toLowerCase()}`;
+  const variants = sortByKnown(authVariants(options.auth.pass), authWorking.get(key));
+  const known = variants[0];
+  let firstErr = null;
+  const tried = [];
+  for (const v of variants) {
+    const auth = { ...options.auth, pass: v.pass };
+    if (v.loginMethod) auth.loginMethod = v.loginMethod; else delete auth.loginMethod;
+    const c = make({ ...options, auth });
+    try {
+      await c.connect();
+      if (v !== known || !authWorking.has(key)) {
+        authWorking.set(key, { loginMethod: v.loginMethod, trimmed: !!v.trimmed });
+        if (v.loginMethod || v.trimmed) console.log(`IMAP-Anmeldung ${options.host}: klappt mit ${AUTH_LABEL[v.loginMethod]}${v.trimmed ? ' ohne Leerzeichen am Rand' : ''}`);
+      }
+      return c;
+    } catch (e) {
+      try { c.close(); } catch { /* egal */ }
+      if (!isAuthFailure(e)) throw e;
+      if (!firstErr) firstErr = e;
+      tried.push(AUTH_LABEL[v.loginMethod] + (v.trimmed ? ' (ohne Leerzeichen)' : ''));
+    }
+  }
+  if (firstErr) firstErr.message = `${firstErr.message} – versucht: ${tried.join(', ')}`;
+  throw firstErr;
 }
 
 function startSession(acc) {
@@ -642,22 +699,36 @@ async function buildMessage(draft, acc, { asDraft = false } = {}) {
 async function deliver(acc, raw, envelope) {
   const pw = decryptPassword(acc.password);
   const port = Number(acc.smtpPort) || 465;
-  const transport = nodemailer.createTransport({
-    host: acc.smtpHost, port, secure: port === 465, requireTLS: port !== 465 && !isLoopback(acc.smtpHost),
-    auth: { user: acc.username, pass: cleanPassword(pw, acc.smtpHost) },
-    tls: { rejectUnauthorized: !acc.allowInvalidCerts },
-  });
   const head = raw.toString('binary').split('\r\n\r\n')[0];
   const msgId = (/^Message-ID:\s*(.*)$/im.exec(head) || [])[1] || '';
   const to = (envelope && envelope.to) || [];
+  // 3.2.49: wird die Anmeldung abgelehnt (EAUTH, vor dem Senden – keine doppelte Mail), weitere Anmeldearten versuchen
+  const key = `smtp|${String(acc.smtpHost).toLowerCase()}|${String(acc.username || '').toLowerCase()}`;
+  const variants = sortByKnown(authVariants(cleanPassword(pw, acc.smtpHost)).filter((v) => v.loginMethod !== 'AUTH=LOGIN'), authWorking.get(key));
   let info;
-  try {
-    info = await transport.sendMail({ envelope, raw });
-  } catch (e) {
-    sendLog(acc, to, msgId, 'FEHLER SMTP: ' + e.message);
-    throw e;
-  } finally {
-    transport.close();
+  let firstErr = null;
+  for (const v of variants) {
+    const transport = nodemailer.createTransport({
+      host: acc.smtpHost, port, secure: port === 465, requireTLS: port !== 465 && !isLoopback(acc.smtpHost),
+      auth: { user: acc.username, pass: v.pass }, ...(v.loginMethod ? { authMethod: 'LOGIN' } : {}),
+      tls: { rejectUnauthorized: !acc.allowInvalidCerts },
+    });
+    try {
+      info = await transport.sendMail({ envelope, raw });
+      authWorking.set(key, { loginMethod: v.loginMethod, trimmed: !!v.trimmed });
+      firstErr = null;
+      break;
+    } catch (e) {
+      if (e && e.code === 'EAUTH') { if (!firstErr) firstErr = e; continue; }
+      sendLog(acc, to, msgId, 'FEHLER SMTP: ' + e.message);
+      throw e;
+    } finally {
+      transport.close();
+    }
+  }
+  if (firstErr) {
+    sendLog(acc, to, msgId, 'FEHLER SMTP: ' + firstErr.message);
+    throw firstErr;
   }
   const reply = (info && info.response) || '';
   // Gesendet-Kopie: Google legt Mails, die über SEINEN SMTP-Server gehen, selbst ab – entscheidend ist nur der SMTP-Server
@@ -1797,7 +1868,7 @@ function describeError(e) {
   if (/application-specific password|app password|InvalidSecondFactor/i.test(all)) {
     hint = 'Google verlangt ein App-Passwort (myaccount.google.com/apppasswords).';
   } else if (e.authenticationFailed || /AUTHENTICATIONFAILED|Invalid credentials|authentication failed|535|EAUTH|LOGIN failed/i.test(all)) {
-    hint = 'Anmeldung abgelehnt – Benutzername oder Passwort falsch. Bei Gmail/Googlemail das App-Passwort verwenden, nicht das normale Passwort.';
+    hint = 'Anmeldung abgelehnt – Benutzername oder Passwort falsch. Bei Gmail/Googlemail das App-Passwort verwenden, nicht das normale Passwort. Bei WEB.DE/GMX mit Zwei-Faktor-Anmeldung ein anwendungsspezifisches Passwort verwenden.';
   } else if (/WEBALERT|Web login required|Please log in via your web browser/i.test(all)) {
     hint = 'Google blockiert die Anmeldung – einmal im Browser bei Gmail anmelden und die Sicherheitsabfrage bestätigen.';
   } else if (/ENOTFOUND|EAI_AGAIN/i.test(all)) {
@@ -2089,10 +2160,8 @@ function registerIPC() {
     const existing = accounts.find((a) => a.id === acc.id);
     const pass = password || (existing ? decryptPassword(existing.password) : '');
     const port = Number(acc.imapPort) || 993;
-    const c = new ImapFlow({ host: acc.imapHost, port, ...imapTls(acc.imapHost, port), auth: { user: acc.username, pass }, logger: false,
-      tls: { rejectUnauthorized: !acc.allowInvalidCerts } });
-    c.on('error', () => {});
-    await c.connect();
+    const c = await connectImap({ host: acc.imapHost, port, ...imapTls(acc.imapHost, port), auth: { user: acc.username, pass: cleanPassword(pass, acc.imapHost) },
+      logger: false, tls: { rejectUnauthorized: !acc.allowInvalidCerts } }, (o) => { const x = new ImapFlow(o); x.on('error', () => {}); return x; });
     await c.logout();
     return true;
   });

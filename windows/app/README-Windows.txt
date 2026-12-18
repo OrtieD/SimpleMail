@@ -27,6 +27,14 @@ Neu in 2.1
   Erinnerungen und Bild-Freigaben – über den versteckten Ordner „SimpleMail-Sync“ im eigenen Postfach.
   Auf allen Geräten unter Einstellungen → Offline & Sync dasselbe Konto wählen.
 
+Neu in 3.2.49
+- Anmeldung robuster: Lehnt ein Server die Anmeldung ab (gemeldet bei WEB.DE), versucht SimpleMail automatisch
+  weitere Anmeldearten (LOGIN statt AUTHENTICATE PLAIN) und – falls das Passwort beim Einfügen Leerzeichen am
+  Anfang oder Ende bekommen hat – das Passwort ohne diese. Gilt für Abruf (IMAP) und Senden (SMTP).
+  Die Fehlermeldung nennt jetzt die versuchten Anmeldearten.
+- Knopf „👁 Anzeigen“ neben dem Passwortfeld: Passwort sichtbar machen, um Tippfehler, Feststelltaste oder
+  falsche Tastaturbelegung zu erkennen.
+
 Neu in 3.2.48
 - „Kein Spam“ direkt in der roten Phishing-Warnung: Schlägt nur die Absenderprüfung fehl (DMARC/SPF/DKIM),
   etwa bei Newslettern über fremde Versanddienste, lässt sich der Absender mit „✓ Kein Spam“ als echt markieren.

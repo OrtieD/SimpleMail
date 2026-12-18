@@ -626,3 +626,7 @@ button.small, .btn.small, .primary.small { padding: 3px 10px; font-size: 12.5px;
 }
 /* 3.2.48: Hinweis statt Warnung bei Absendern, die als „Kein Spam“ markiert sind */
 .auth-note { color: var(--muted, #666); font-size: 12px; }
+/* 3.2.49: Passwortfeld mit „Anzeigen“-Knopf */
+.pw-row { display: flex; gap: 6px; align-items: center; }
+.pw-row input { flex: 1; min-width: 0; }
+.pw-row .btn { white-space: nowrap; }

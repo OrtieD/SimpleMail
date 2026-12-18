@@ -4220,7 +4220,7 @@ function openSettings({ welcome = false, tab = 'accounts', account = null } = {}
         ⚠ Dieses Konto kam per Synchronisation von einem anderen Gerät. Prüfe IMAP- und SMTP-Server unten, bevor du das Passwort eingibst.</div>` : ''}
       <h3>Anmeldung</h3>
       <label>Benutzername</label><input id="f-user">
-      <label>Passwort</label><input id="f-pass" type="password" placeholder="${selAccount ? 'leer = unverändert' : 'Passwort / App-Passwort'}">
+      <label>Passwort</label><div class="pw-row"><input id="f-pass" type="password" autocomplete="off" spellcheck="false" placeholder="${selAccount ? 'leer = unverändert' : 'Passwort / App-Passwort'}"><button class="btn" data-x="pw-show" title="Passwort anzeigen/verbergen – zum Prüfen von Tippfehlern und Tastaturbelegung">👁 Anzeigen</button></div>
       <h3>Server</h3>
       <label>Vorlage</label><select id="f-preset"><option value="">– Anbieter wählen –</option>
         <option value="imap.gmail.com|smtp.gmail.com|465">Gmail / Googlemail</option>
@@ -4735,6 +4735,15 @@ function openSettings({ welcome = false, tab = 'accounts', account = null } = {}
         if (S.view.acc === a.id) S.view = { type: 'smart' };
         selAccount = S.accounts[0] ? S.accounts[0].id : null;
         renderTab(); renderAll(); updateBadge();
+        break;
+      }
+      case 'pw-show': {
+        // 3.2.49: Passwort sichtbar machen (Tastaturbelegung, Feststelltaste, Leerzeichen prüfen)
+        const f = $('#f-pass', el);
+        const show = f.type === 'password';
+        f.type = show ? 'text' : 'password';
+        x.textContent = show ? '🙈 Verbergen' : '👁 Anzeigen';
+        if (show && f.value && f.value.trim() !== f.value) status('Hinweis: Das Passwort hat Leerzeichen am Anfang oder Ende.');
         break;
       }
       case 'acc-test': {
