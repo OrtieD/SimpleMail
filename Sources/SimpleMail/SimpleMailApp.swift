@@ -78,6 +78,12 @@ struct SimpleMailApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     // 2.55: Links (mailto:, simplemail:) selbst annehmen – sonst öffnet SwiftUI dafür ein weiteres Hauptfenster
     func applicationWillFinishLaunching(_ notification: Notification) {
+        registerURLHandler()
+    }
+
+    /// 2.56: SwiftUI setzt beim Start seinen eigenen URL-Handler und überschreibt unseren –
+    /// daher nach dem Start nochmals registrieren (sonst neues Hauptfenster statt Verfassen-Fenster).
+    private func registerURLHandler() {
         NSAppleEventManager.shared().setEventHandler(self, andSelector: #selector(handleURLEvent(_:withReply:)),
                                                      forEventClass: AEEventClass(kInternetEventClass), andEventID: AEEventID(kAEGetURL))
     }
@@ -94,6 +100,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Nötig, wenn per `swift run` ohne .app-Bundle gestartet wird
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
+        registerURLHandler()
+        DispatchQueue.main.async { self.registerURLHandler() }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
