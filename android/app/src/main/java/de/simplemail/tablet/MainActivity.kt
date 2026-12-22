@@ -9,6 +9,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import de.simplemail.tablet.share.SharedInbox
+import kotlinx.coroutines.launch
 import de.simplemail.tablet.push.MailEvents
 import de.simplemail.tablet.push.Notifier
 import de.simplemail.tablet.ui.AppViewModel
@@ -26,6 +31,12 @@ class MainActivity : ComponentActivity() {
             askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         setContent { SimpleMailApp(vm) }
+        // 1.1.4: aus dem Browser geteilte Seite bzw. mailto-Link → neue Mail
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                SharedInbox.pending.collect { p -> if (p != null) { SharedInbox.pending.value = null; vm.composeShared(p) } }
+            }
+        }
     }
 
     private var started = false

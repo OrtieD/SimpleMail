@@ -27,14 +27,26 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
     <key>CFBundleExecutable</key><string>SimpleMail</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>2.54</string>
-    <key>CFBundleVersion</key><string>56</string>
+    <key>CFBundleShortVersionString</key><string>2.55</string>
+    <key>CFBundleVersion</key><string>57</string>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSContactsUsageDescription</key><string>SimpleMail schlägt beim Schreiben Adressen aus deinen Kontakten vor.</string>
     <key>NSCalendarsUsageDescription</key><string>SimpleMail zeigt deine Termine an und trägt Einladungen in deinen Kalender ein.</string>
     <key>NSCalendarsFullAccessUsageDescription</key><string>SimpleMail zeigt deine Termine an und trägt Einladungen in deinen Kalender ein.</string>
     <key>CFBundleDevelopmentRegion</key><string>de</string>
+    <!-- 2.55: als Mailprogramm (mailto) auswählbar; simplemail: für das Lesezeichen „Seite mailen“ -->
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key><string>E-Mail-Adresse</string>
+            <key>CFBundleURLSchemes</key><array><string>mailto</string></array>
+        </dict>
+        <dict>
+            <key>CFBundleURLName</key><string>SimpleMail Seite mailen</string>
+            <key>CFBundleURLSchemes</key><array><string>simplemail</string></array>
+        </dict>
+    </array>
 </dict>
 </plist>
 EOF

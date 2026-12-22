@@ -87,6 +87,13 @@ struct ContentView: View {
             }
         }
         .background(MainWindowFinder())
+        // 2.55: mailto- und „Seite mailen“-Links aus Browser und anderen Programmen
+        .onReceive(NotificationCenter.default.publisher(for: .simpleMailOpenURL)) { _ in
+            for u in ExternalURLs.take() { store.openExternalURL(u) }
+        }
+        .onAppear {
+            DispatchQueue.main.async { for u in ExternalURLs.take() { store.openExternalURL(u) } }
+        }
         .sheet(item: $store.composeDraft) { draft in
             ComposeView(draft: draft).environmentObject(store)
         }

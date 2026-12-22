@@ -27,6 +27,15 @@ Neu in 2.1
   Erinnerungen und Bild-Freigaben – über den versteckten Ordner „SimpleMail-Sync“ im eigenen Postfach.
   Auf allen Geräten unter Einstellungen → Offline & Sync dasselbe Konto wählen.
 
+Neu in 3.2.50
+- Internetseiten mailen: Einstellungen → Darstellung & Datenschutz → „Internetseiten mailen“ → „Lesezeichen kopieren“
+  (oder den Knopf „✉ Seite mailen“ in die Lesezeichenleiste ziehen). In Edge, Chrome oder Firefox ein neues
+  Lesezeichen „Seite mailen“ anlegen und den kopierten Text als Adresse einfügen. Ein Klick darauf öffnet eine neue
+  Mail: Betreff = Seitentitel, im Text Titel und Link, markierter Text als Zitat. Beim ersten Mal fragt der Browser,
+  ob er SimpleMail öffnen darf („Immer erlauben“). Funktioniert auch, wenn SimpleMail nicht das
+  Standard-Mailprogramm ist. Gesendet wird erst nach Klick auf „Senden“. Gleiches Lesezeichen auf dem Mac;
+  auf dem Tablet im Browser „Teilen“ → SimpleMail.
+
 Neu in 3.2.49
 - Anmeldung robuster: Lehnt ein Server die Anmeldung ab (gemeldet bei WEB.DE), versucht SimpleMail automatisch
   weitere Anmeldearten (LOGIN statt AUTHENTICATE PLAIN) und – falls das Passwort beim Einfügen Leerzeichen am

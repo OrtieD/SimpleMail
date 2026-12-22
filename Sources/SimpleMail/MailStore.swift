@@ -2569,7 +2569,7 @@ final class MailStore: ObservableObject {
             sig = editorSignature(account(d.accountID))
         }
         var html = before.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            ? "<div><br></div>" : HTMLTools.textToHtml(before)
+            ? "<div><br></div>" : (d.linkify ? HTMLTools.textToHtmlLinks(before) : HTMLTools.textToHtml(before))
         if !sig.isEmpty { html += "<div><br></div><div class=\"sm-sig\">\(sig)</div>" }
         let rest = after.trimmingCharacters(in: .newlines)
         if !rest.isEmpty { html += "<div><br></div><div class=\"sm-quote\">\(Self.quoteHTML(rest))</div>" }

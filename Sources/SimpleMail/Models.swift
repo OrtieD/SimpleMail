@@ -352,6 +352,8 @@ struct Draft: Identifiable {
     var references: String? = nil
     /// 2.49: zuletzt gespeicherter Stand im Entwürfe-Ordner (wird beim Senden bzw. erneuten Speichern gelöscht)
     var draftRef: DraftRef? = nil
+    /// 2.55: Webadressen im Text als echte Links (Mails aus mailto- und „Seite mailen“-Links)
+    var linkify = false
 }
 
 enum MailError: LocalizedError {

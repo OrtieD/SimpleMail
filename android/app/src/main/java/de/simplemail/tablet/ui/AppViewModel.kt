@@ -1526,6 +1526,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun isKnownSender(address: String) = _state.value.contacts.any { c -> c.emails.any { it.equals(address, ignoreCase = true) } }
 
+    /** 1.1.4: geteilte Internetseite bzw. mailto-Link als neue Mail; false = nicht übernommen (kein Konto / Editor offen) */
+    fun composeShared(p: de.simplemail.tablet.logic.WebShare.Shared): Boolean {
+        val st = _state.value
+        if (st.accounts.isEmpty()) { _state.update { it.copy(info = "Bitte zuerst ein Konto einrichten.") }; return false }
+        if (st.draft != null) { _state.update { it.copy(info = "Bitte zuerst die offene E-Mail senden oder verwerfen.") }; return false }
+        compose(ComposeMode.NEW)
+        val d = _state.value.draft ?: return false
+        val acc = accountOf(d.accountId)
+        _state.update { it.copy(draft = d.copy(to = p.to.joinToString(", "), cc = p.cc.joinToString(", "), subject = p.subject,
+            body = p.body + (acc?.signatureBlock() ?: ""))) }
+        return true
+    }
+
     fun composeTo(address: String) {
         compose(ComposeMode.NEW)
         _state.value.draft?.let { d -> _state.update { it.copy(draft = d.copy(to = address)) } }

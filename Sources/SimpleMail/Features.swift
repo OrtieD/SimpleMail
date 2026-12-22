@@ -341,6 +341,23 @@ enum HTMLTools {
         escape(s).replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\n", with: "<br>")
     }
 
+    /// 2.55: wie textToHtml, aber http(s)-Adressen als Links (wie textToHtmlLinks in Windows 3.2.50)
+    static func textToHtmlLinks(_ s: String) -> String {
+        let esc = escape(s).replacingOccurrences(of: "\r\n", with: "\n")
+        guard let re = try? NSRegularExpression(pattern: "https?://[^\\s<>\"']+", options: [.caseInsensitive]) else { return textToHtml(s) }
+        let ns = esc as NSString
+        var out = ""
+        var last = 0
+        for m in re.matches(in: esc, range: NSRange(location: 0, length: ns.length)) {
+            out += ns.substring(with: NSRange(location: last, length: m.range.location - last))
+            let u = ns.substring(with: m.range)
+            out += "<a href=\"\(u)\">\(u)</a>"
+            last = m.range.location + m.range.length
+        }
+        out += ns.substring(from: last)
+        return out.replacingOccurrences(of: "\n", with: "<br>")
+    }
+
     /// Text-Fassung einer HTML-Signatur (für den Text-Teil der Mail und den Platzhalter im Editor)
     static func htmlToText(_ html: String) -> String {
         guard !html.isEmpty else { return "" }

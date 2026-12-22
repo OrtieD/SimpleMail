@@ -158,6 +158,10 @@ const colorStyle = (c) => (c ? ` style="color:${c}"` : '');
 
 // ---- HTML-Signatur
 const textToHtml = (t) => esc(t).replace(/\r?\n/g, '<br>');
+// 3.2.50: wie textToHtml, aber Webadressen als echte Links (für Mails aus mailto- und „Seite mailen“-Links)
+const textToHtmlLinks = (t) => esc(t).replace(/https?:\/\/[^\s<>"']+/g, (u) => `<a href="${u}">${u}</a>`).replace(/\r?\n/g, '<br>');
+// Lesezeichen „Seite mailen“ für den Browser – gleiches Format auf Mac, Windows und Android
+const BOOKMARKLET = "javascript:(function(){var s=String(window.getSelection()).slice(0,1500);location.href='simplemail://mail?url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title)+(s?'&text='+encodeURIComponent(s):'');})()";
 
 function htmlToText(html) {
   if (!html) return '';
@@ -3426,6 +3430,7 @@ function mailtoDraft(url) {
     cc: p.cc.map(show).join(', '),
     subject: p.subject,
     body: p.text + signatureBlock(findAccount(accountId)),
+    links: true,
     attachments: [],
   };
 }
@@ -3819,7 +3824,7 @@ function editorHTML(d) {
     after = body.slice(i + block.length);
     sig = editorSignature(acc);
   }
-  let html = before.trim() ? textToHtml(before) : '<div><br></div>';
+  let html = before.trim() ? (d.links ? textToHtmlLinks(before) : textToHtml(before)) : '<div><br></div>';
   if (sig) html += `<div><br></div><div class="sm-sig">${sig}</div>`;
   const rest = after.replace(/^\n+|\n+$/g, '');
   if (rest) html += `<div><br></div><div class="sm-quote">${quoteHTML(rest)}</div>`;
@@ -4568,6 +4573,11 @@ function openSettings({ welcome = false, tab = 'accounts', account = null } = {}
         <button class="btn" data-x="mail-default" id="p-mail-default">Als Standard-Mailprogramm festlegen …</button>
         <span class="hint-text" id="p-mail-state" style="margin:0"></span></div>
       <div class="hint-text">Meldet SimpleMail bei Windows als Mailprogramm an und öffnet „Standard-Apps“. Dort bei „SimpleMail“ auf „Als Standard festlegen“ klicken (oder unter „MAILTO“ SimpleMail wählen) – Windows erlaubt das nur per Klick. Danach öffnen E-Mail-Links aus Browser und anderen Programmen den SimpleMail-Editor.</div>
+      <h3>Internetseiten mailen</h3>
+      <label>Lesezeichen „Seite mailen“</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button class="btn" data-x="webshare-copy" id="p-webshare">Lesezeichen kopieren</button>
+        <a href="${esc(BOOKMARKLET)}" class="btn" style="text-decoration:none" id="p-webshare-drag" data-x="webshare-drag" draggable="true" title="In die Lesezeichenleiste des Browsers ziehen">✉ Seite mailen</a></div>
+      <div class="hint-text">Damit verschickst du die Internetseite, die gerade im Browser offen ist: Seitentitel als Betreff, Link im Text, markierter Text als Zitat. Einrichten (einmal): In Edge, Chrome oder Firefox ein neues Lesezeichen anlegen (Strg+Umschalt+O → Lesezeichen hinzufügen), Name „Seite mailen“, als Adresse den kopierten Text einfügen – oder den Knopf „✉ Seite mailen“ in die Lesezeichenleiste ziehen. Beim ersten Klick fragt der Browser, ob er SimpleMail öffnen darf: „Immer erlauben“ ankreuzen.</div>
       <h3>Anhänge öffnen</h3>
       <label>Word-Dokumente (.docx, .doc, .odt, .rtf)</label><select id="p-open-doc">
         ${[['default', 'Standard-App von Windows'], ...Object.entries(OPEN_APP_LABELS)].map(([id, label]) =>
@@ -4705,6 +4715,14 @@ function openSettings({ welcome = false, tab = 'accounts', account = null } = {}
           setTimeout(() => showMailHandlerState(el), 4000);
           window.addEventListener('focus', () => showMailHandlerState(el), { once: true });
         } catch (err) { showError(`Anmelden als Mailprogramm fehlgeschlagen: ${err.message}`); }
+        break;
+      case 'webshare-drag': e.preventDefault(); api.call('webshare:setup').catch(() => {}); toast('Diesen Knopf mit der Maus in die Lesezeichenleiste des Browsers ziehen.'); break;
+      case 'webshare-copy':
+        try {
+          await api.call('webshare:setup');
+          await navigator.clipboard.writeText(BOOKMARKLET);
+          toast('Lesezeichen kopiert – im Browser als Adresse eines neuen Lesezeichens einfügen.');
+        } catch (err) { showError(`Lesezeichen einrichten fehlgeschlagen: ${err.message}`); }
         break;
       case 'acc-sel': selAccount = x.dataset.id; renderTab(); break;
       case 'acc-new': selAccount = null; newAccColor = ''; renderTab(); break;

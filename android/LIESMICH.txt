@@ -1,8 +1,8 @@
-SimpleMail für Android-Tablets – Version 1.1.3
+SimpleMail für Android-Tablets – Version 1.1.4
 =======================================================
 
 Installation auf dem Tablet (Lenovo Pad Pro Gen 2, Android 16)
-1. SimpleMail-Android-1.1.3.apk auf das Tablet laden (z. B. Google Drive, USB oder Browser).
+1. SimpleMail-Android-1.1.4.apk auf das Tablet laden (z. B. Google Drive, USB oder Browser).
 2. Die Datei antippen. Beim ersten Mal fragt Android nach der Erlaubnis
    „Unbekannte Apps installieren“ für die App, mit der du die Datei öffnest (Dateien/Drive/Browser) – erlauben.
 3. „Installieren“ antippen. Spätere Versionen einfach darüber installieren, Konten bleiben erhalten.
@@ -12,6 +12,14 @@ Erster Start
   Posteo und mailbox.org werden die Server automatisch eingetragen, sonst unter „Server-Einstellungen …“.
 - Bei Gmail/iCloud/Outlook mit Zwei-Faktor-Anmeldung ein App-Passwort verwenden.
 - Weitere Konten über das + oben links.
+
+Neu in 1.1.4
+- Internetseiten mailen: Im Browser (Chrome, Firefox, Samsung Internet …) auf „Teilen“ tippen und „SimpleMail“
+  wählen. Es öffnet sich eine neue Mail: Betreff = Seitentitel, im Text Titel und Link. Teilst du markierten
+  Text, steht er als Zitat darunter. Gesendet wird erst mit „Senden“. Ist schon eine Mail offen, bleibt sie
+  unverändert (Hinweis unten).
+- E-Mail-Links (mailto) aus anderen Apps können jetzt SimpleMail öffnen (Android fragt beim ersten Mal,
+  welche App; „Immer“ wählen). Gleiches auf Mac 2.55 und Windows 3.2.50 (dort per Lesezeichen „Seite mailen“).
 
 Neu in 1.1.3
 - „✓ Kein Spam“ direkt in der roten Warnung, wenn nur die Absenderprüfung (DMARC/SPF/DKIM) fehlgeschlagen ist –

@@ -77,6 +77,7 @@ Section "Uninstall"
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SimpleMail"
   ; Anmeldung als Mailprogramm entfernen
   DeleteRegKey HKCU "Software\Classes\SimpleMail.mailto"
+  DeleteRegKey HKCU "Software\Classes\simplemail"
   DeleteRegKey HKCU "Software\Clients\Mail\SimpleMail"
   DeleteRegValue HKCU "Software\RegisteredApplications" "SimpleMail"
   ; Konten, Regeln und Einstellungen (%APPDATA%\SimpleMail) bleiben erhalten

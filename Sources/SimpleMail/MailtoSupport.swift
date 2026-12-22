@@ -75,6 +75,62 @@ enum Mailto {
     }
 }
 
+// MARK: - 2.55: Internetseite aus dem Browser mailen (wie Windows 3.2.50 / Android 1.1.4)
+
+/// Lesezeichen „Seite mailen“ ruft simplemail://mail?url=…&title=…&text=… auf → neue Mail mit Seitentitel als Betreff,
+/// Titel + Link (+ markiertem Text) im Text. Nur http(s), Längen begrenzt; geöffnet wird nur der Editor, nie gesendet.
+enum WebShare {
+    static let scheme = "simplemail"
+    /// Lesezeichen für den Browser – gleicher Code wie BOOKMARKLET in Windows
+    static let bookmarklet = "javascript:(function(){var s=String(window.getSelection()).slice(0,1500);location.href='simplemail://mail?url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title)+(s?'&text='+encodeURIComponent(s):'');})()"
+
+    static func body(title: String, url: String, text: String) -> String {
+        (title.isEmpty ? "" : title + "\n") + url + "\n" + (text.isEmpty ? "" : "\n„" + text + "“\n")
+    }
+
+    private static func clean(_ v: String?, _ max: Int) -> String {
+        var scalars = String.UnicodeScalarView()
+        for sc in (v ?? "").unicodeScalars where !((sc.value < 0x20 && sc.value != 0x0A && sc.value != 0x0D && sc.value != 0x09) || sc.value == 0x7F) {
+            scalars.append(sc)
+        }
+        let filtered = String(scalars)
+        return String(filtered.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+            .trimmingCharacters(in: .whitespacesAndNewlines).prefix(max))
+    }
+
+    /// simplemail-Link → gleichwertiger mailto-Link (nil = ungültig/unsicher)
+    static func mailtoURL(_ link: URL) -> URL? {
+        let raw = link.absoluteString
+        guard (link.scheme ?? "").lowercased() == scheme, raw.count <= 12000,
+              let comps = URLComponents(string: raw) else { return nil }
+        var q: [String: String] = [:]
+        for item in comps.queryItems ?? [] where q[item.name] == nil { q[item.name] = item.value ?? "" }
+        let page = (q["url"] ?? "").trimmingCharacters(in: .whitespaces)
+        guard page.count <= 4000, page.range(of: "^https?://[^\\s]+$", options: [.regularExpression, .caseInsensitive]) != nil else { return nil }
+        let title = clean(q["title"], 300).components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }.joined(separator: " ")
+        let text = clean(q["text"], 2000)
+        let host = URL(string: page)?.host ?? ""
+        // nur ASCII unverändert lassen (alphanumerics enthielte auch Umlaute → URL(string:) könnte scheitern)
+        let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+        let enc: (String) -> String = { $0.addingPercentEncoding(withAllowedCharacters: allowed) ?? "" }
+        return URL(string: "mailto:?subject=" + enc(title.isEmpty ? host : title) + "&body=" + enc(body(title: title, url: page, text: text)))
+    }
+}
+
+/// Links von außen: beim Kaltstart merken, bis das Hauptfenster bereit ist
+enum ExternalURLs {
+    static var pending: [URL] = []
+    static func receive(_ urls: [URL]) {
+        pending += urls
+        NotificationCenter.default.post(name: .simpleMailOpenURL, object: nil)
+    }
+    static func take() -> [URL] { defer { pending = [] }; return pending }
+}
+
+extension Notification.Name {
+    static let simpleMailOpenURL = Notification.Name("simpleMailOpenURL")
+}
+
 /// Hauptfenster merken, damit der Editor auch aus einem eigenen Mail-Fenster dort erscheint
 final class MainWindowRef {
     static weak var window: NSWindow?
@@ -104,7 +160,14 @@ extension MailStore {
         d.cc = parts.cc.map(show).joined(separator: ", ")
         d.subject = parts.subject
         d.body = parts.body + signatureBlock(account(d.accountID))
+        d.linkify = true
         return d
+    }
+
+    /// 2.55: Link von außen (Standard-Mailprogramm bzw. Lesezeichen „Seite mailen“) → Editor
+    func openExternalURL(_ url: URL) {
+        if Mailto.isMailto(url) { composeMailto(url, accountID: nil) }
+        else if let m = WebShare.mailtoURL(url) { composeMailto(m, accountID: nil) }
     }
 
     /// mailto: → Verfassen-Fenster im Hauptfenster

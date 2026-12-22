@@ -3116,6 +3116,8 @@ function registerIPC() {
     else if (process.platform === 'win32') await shell.openExternal(target);
     return true;
   });
+  // 3.2.50: Lesezeichen „Seite mailen“ – Schema simplemail: bei Windows anmelden (auch portabel, nur per Button)
+  handle('webshare:setup', async () => ({ registered: await registerMailHandler(true) }));
   // Oberfläche bereit → mailto vom Kaltstart abholen
   handle('app:takePendingMailto', () => { const u = pendingMailto; pendingMailto = null; return u; });
 
@@ -3312,6 +3314,10 @@ function mailHandlerRegContent(exe) {
     `[${H}Software\\Classes\\${MAIL_PROGID}]`, '@="SimpleMail E-Mail-Link"', '"URL Protocol"=""', '',
     `[${H}Software\\Classes\\${MAIL_PROGID}\\DefaultIcon]`, `@=${icon}`, '',
     `[${H}Software\\Classes\\${MAIL_PROGID}\\shell\\open\\command]`, `@=${openCmd}`, '',
+    // 3.2.50: eigenes Schema für das Lesezeichen „Seite mailen“ (funktioniert auch ohne Standard-Mailprogramm)
+    `[${H}Software\\Classes\\${WEB_SCHEME}]`, '@="URL:SimpleMail Seite mailen"', '"URL Protocol"=""', '',
+    `[${H}Software\\Classes\\${WEB_SCHEME}\\DefaultIcon]`, `@=${icon}`, '',
+    `[${H}Software\\Classes\\${WEB_SCHEME}\\shell\\open\\command]`, `@=${openCmd}`, '',
     `[${H}${MAIL_CLIENT_KEY}]`, '@="SimpleMail"', '',
     `[${H}${MAIL_CLIENT_KEY}\\DefaultIcon]`, `@=${icon}`, '',
     `[${H}${MAIL_CLIENT_KEY}\\shell\\open\\command]`, `@=${s(`"${exe}"`)}`, '',
@@ -3360,10 +3366,33 @@ function mailHandlerStatus() {
   });
 }
 
-/** mailto-Link aus der Kommandozeile (Aufruf durch Windows) */
+// 3.2.50: Internetseite aus dem Browser mailen. Lesezeichen „Seite mailen“ ruft
+// simplemail://mail?url=…&title=…&text=… auf → neue Mail mit Seitentitel als Betreff, Link (+ markiertem Text) im Text.
+// Gleiches Format auf Mac und Android. Nur http(s)-Adressen, Längen begrenzt; geöffnet wird nur der Editor, nie gesendet.
+const WEB_SCHEME = 'simplemail';
+function webMailBody(title, url, text) {
+  return `${title ? `${title}\n` : ''}${url}\n${text ? `\n„${text}“\n` : ''}`;
+}
+function webLinkToMailto(raw) {
+  let u;
+  try { u = new URL(String(raw)); } catch { return null; }
+  if (u.protocol !== `${WEB_SCHEME}:`) return null;
+  const page = String(u.searchParams.get('url') || '').trim();
+  if (!/^https?:\/\/[^\s]+$/i.test(page) || page.length > 4000) return null;
+  const clean = (v, max) => String(v || '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, max);
+  const title = clean(u.searchParams.get('title'), 300).replace(/\s+/g, ' ');
+  const text = clean(u.searchParams.get('text'), 2000).replace(/\r\n?/g, '\n');
+  let host = '';
+  try { host = new URL(page).hostname; } catch { /* egal */ }
+  return `mailto:?subject=${encodeURIComponent(title || host)}&body=${encodeURIComponent(webMailBody(title, page, text))}`;
+}
+
+/** mailto- bzw. simplemail-Link aus der Kommandozeile (Aufruf durch Windows) */
 function mailtoFromArgv(argv) {
   const a = (argv || []).find((x) => /^mailto:/i.test(String(x)));
-  return a && a.length < 8000 ? String(a) : null;
+  if (a) return a.length < 8000 ? String(a) : null;
+  const w = (argv || []).find((x) => new RegExp(`^${WEB_SCHEME}:`, 'i').test(String(x)));
+  return w && w.length < 12000 ? webLinkToMailto(w) : null;
 }
 let pendingMailto = null;   // beim Kaltstart: bis die Oberfläche bereit ist
 

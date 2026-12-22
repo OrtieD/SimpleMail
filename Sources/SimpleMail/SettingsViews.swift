@@ -458,6 +458,58 @@ struct MeetingSettingsView: View {
     }
 }
 
+// MARK: - 2.55: Standard-Mailprogramm und Lesezeichen „Seite mailen“ (wie Windows 3.2.50)
+
+final class MailLinksState: ObservableObject {
+    @Published var isDefault = false
+    @Published var note = ""
+
+    func check() {
+        guard let probe = URL(string: "mailto:test@example.com") else { return }
+        let current = NSWorkspace.shared.urlForApplication(toOpen: probe)
+        isDefault = current?.standardizedFileURL.path == Bundle.main.bundleURL.standardizedFileURL.path
+    }
+
+    func makeDefault() {
+        NSWorkspace.shared.setDefaultApplication(at: Bundle.main.bundleURL, toOpenURLsWithScheme: "mailto") { error in
+            DispatchQueue.main.async {
+                self.note = error == nil ? "" : "macOS hat abgelehnt – in Apple Mail unter Einstellungen → Allgemein → Standard-E-Mail-Programm „SimpleMail“ wählen."
+                self.check()
+            }
+        }
+    }
+
+    func copyBookmarklet() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(WebShare.bookmarklet, forType: .string)
+        note = "Lesezeichen kopiert – im Browser als Adresse eines neuen Lesezeichens einfügen."
+    }
+}
+
+struct MailLinksSection: View {
+    @StateObject private var model = MailLinksState()
+
+    var body: some View {
+        Section("Standard-Mailprogramm und Internetseiten mailen") {
+            HStack {
+                Button(model.isDefault ? "✓ SimpleMail ist Standard-Mailprogramm" : "Als Standard-Mailprogramm festlegen …") { model.makeDefault() }
+                    .disabled(model.isDefault)
+            }
+            Text("Dann öffnen E-Mail-Links (mailto) aus Safari, Chrome und anderen Programmen den SimpleMail-Editor. macOS fragt einmal nach.")
+                .font(.caption).ink(.secondary)
+            HStack {
+                Button("Lesezeichen „Seite mailen“ kopieren") { model.copyBookmarklet() }
+            }
+            Text("Damit verschickst du die Internetseite, die gerade im Browser offen ist: Seitentitel als Betreff, Link im Text, markierter Text als Zitat. Einmal einrichten: In Safari, Chrome oder Firefox irgendeine Seite als Lesezeichen sichern (⌘D), dann das Lesezeichen bearbeiten, Name „Seite mailen“, als Adresse den kopierten Text einfügen. Beim ersten Klick fragt der Browser, ob er SimpleMail öffnen darf – erlauben. Gesendet wird erst mit „Senden“. Funktioniert auch, wenn SimpleMail nicht das Standard-Mailprogramm ist.")
+                .font(.caption).ink(.secondary)
+            if !model.note.isEmpty {
+                Text(model.note).font(.caption).ink(.secondary)
+            }
+        }
+        .onAppear { model.check() }
+    }
+}
+
 // MARK: - Datenschutz
 
 struct PrivacySettingsView: View {
@@ -475,6 +527,7 @@ struct PrivacySettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            MailLinksSection()
             Section("Anhänge öffnen") {
                 Picker("Word-Dokumente (.docx, .doc, .odt, .rtf)",
                        selection: Binding(get: { store.openWithChoice(.doc) }, set: { store.setOpenWith(.doc, $0) })) {
