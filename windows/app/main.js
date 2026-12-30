@@ -284,6 +284,7 @@ class Session {
       ...imapTls(a.imapHost, a.imapPort),
       auth: { user: a.username, pass: cleanPassword(this.password, a.imapHost) },
       logger: false,
+      clientInfo: IMAP_CLIENT_INFO,
       tls: { rejectUnauthorized: !a.allowInvalidCerts },
       maxIdleTime: 20 * 60 * 1000,
     };
@@ -309,7 +310,7 @@ class Session {
       x.on('error', () => {});
       x.on('close', () => { if (this.bgClient === x) this.bgClient = null; });
       return x;
-    });
+    }, 'Hintergrund');
     this.bgClient = c;
     return c;
   }
@@ -409,7 +410,7 @@ class Session {
             x.on('flags', notify);
             closed = new Promise((res) => x.once('close', res));
             return x;
-          });
+          }, 'Push');
           if (this.idleStop) { c.logout().catch(() => c.close()); break; }
           await c.mailboxOpen('INBOX');
           send('push-status', this.account.id, c.capabilities.has('IDLE'));
@@ -419,7 +420,10 @@ class Session {
           if (reconnect) this.changed();
           reconnect = true;
           await closed;
-        } catch { /* Verbindung fehlgeschlagen */ }
+        } catch (e) {
+          // 3.2.51: abgelehnte Anmeldung → Push erst nach der Pause wieder versuchen (nicht alle 5 s)
+          if (e && e.authenticationFailed) backoff = Math.max(backoff, AUTH_PAUSE_MS);
+        }
         send('push-status', this.account.id, false);
         if (this.idleStop) break;
         await sleep(backoff);
@@ -471,32 +475,93 @@ function sortByKnown(variants, known) {
 }
 const AUTH_LABEL = { '': 'Standard (AUTHENTICATE)', LOGIN: 'LOGIN', 'AUTH=LOGIN': 'AUTHENTICATE LOGIN' };
 /** Baut per make(options) einen ImapFlow-Client und verbindet; bei abgelehnter Anmeldung mit den anderen Varianten */
-async function connectImap(options, make) {
-  const key = `${String(options.host).toLowerCase()}|${String(options.auth.user || '').toLowerCase()}`;
-  const variants = sortByKnown(authVariants(options.auth.pass), authWorking.get(key));
-  const known = variants[0];
-  let firstErr = null;
-  const tried = [];
-  for (const v of variants) {
-    const auth = { ...options.auth, pass: v.pass };
-    if (v.loginMethod) auth.loginMethod = v.loginMethod; else delete auth.loginMethod;
-    const c = make({ ...options, auth });
-    try {
-      await c.connect();
-      if (v !== known || !authWorking.has(key)) {
-        authWorking.set(key, { loginMethod: v.loginMethod, trimmed: !!v.trimmed });
-        if (v.loginMethod || v.trimmed) console.log(`IMAP-Anmeldung ${options.host}: klappt mit ${AUTH_LABEL[v.loginMethod]}${v.trimmed ? ' ohne Leerzeichen am Rand' : ''}`);
-      }
-      return c;
-    } catch (e) {
-      try { c.close(); } catch { /* egal */ }
-      if (!isAuthFailure(e)) throw e;
-      if (!firstErr) firstErr = e;
-      tried.push(AUTH_LABEL[v.loginMethod] + (v.trimmed ? ' (ohne Leerzeichen)' : ''));
-    }
+// 3.2.51: Windows öffnete je Konto drei Verbindungen gleichzeitig (Abruf, Hintergrund, Push), jede probierte bei
+// Ablehnung alle Anmeldearten – bei WEB.DE bis zu 9 Fehlanmeldungen auf einmal, bei jedem Abruf wieder. Das kann eine
+// Sperre beim Anbieter auslösen bzw. verlängern. Jetzt: Anmeldungen je Server+Benutzer nacheinander; nach einer
+// abgelehnten Runde mit demselben Passwort 10 Min. kein neuer Versuch (Passwort speichern / „Verbindung testen“
+// versuchen sofort); Anmeldeprotokoll anmelde.log (nie das Passwort, nur Länge/Zeichenarten).
+// 3.2.51: imapflow meldet sich per ID-Befehl als „imapflow / Postal Systems“ mit Betriebssystem (win32 + Version, seit
+// imapflow 2.14 auch os-version). Neutral als SimpleMail ohne Betriebssystem – wie Mac und Tablet ohne Windows-Kennung.
+const IMAP_CLIENT_INFO = { name: 'SimpleMail', version: app.getVersion(), vendor: '', 'support-url': '', os: '', 'os-version': '' };
+const loginQueue = new Map();
+const authBlocked = new Map();
+const AUTH_PAUSE_MS = Number(process.env.SIMPLEMAIL_AUTH_PAUSE_MS) || 10 * 60 * 1000;
+const openConns = new Map();
+const pwFingerprint = (p) => crypto.createHash('sha256').update('simplemail|' + String(p || '')).digest('hex').slice(0, 16);
+function pwShape(p) {
+  const x = String(p || '');
+  return `Länge ${x.length}${/[^\x20-\x7e]/.test(x) ? ', Sonderzeichen außerhalb ASCII' : ''}${x.trim() !== x ? ', Leerzeichen am Rand' : ''}`;
+}
+function authLog(line) {
+  try {
+    const file = path.join(dataDir(), 'anmelde.log');
+    try { if (fs.statSync(file).size > 512 * 1024) fs.renameSync(file, file + '.1'); } catch { /* neu */ }
+    fs.appendFileSync(file, `${new Date().toISOString()}  ${String(line).replace(/[\r\n]+/g, ' ')}\r\n`);
+  } catch { /* Protokoll ist optional */ }
+}
+const serverText = (e) => [e && e.responseText, e && e.serverResponseCode, e && e.message].filter(Boolean).join(' | ').slice(0, 300);
+
+async function connectImap(options, make, purpose = 'Abruf', force = false) {
+  const key = `${String(options.host).toLowerCase()}:${Number(options.port) || 993}|${String(options.auth.user || '').toLowerCase()}`;
+  const fp = pwFingerprint(options.auth.pass);
+  const blocked = authBlocked.get(key);
+  if (!force && blocked && blocked.fp === fp && Date.now() - blocked.at < AUTH_PAUSE_MS) {
+    const min = Math.max(1, Math.ceil((AUTH_PAUSE_MS - (Date.now() - blocked.at)) / 60000));
+    const e = new Error(`${blocked.message} – keine weiteren Versuche für ${min} Min. (Passwort speichern oder „Verbindung testen“ versucht sofort)`);
+    e.authenticationFailed = true; e.paused = true;
+    throw e;
   }
-  if (firstErr) firstErr.message = `${firstErr.message} – versucht: ${tried.join(', ')}`;
-  throw firstErr;
+  // Anmeldungen desselben Kontos nacheinander statt gleichzeitig
+  const prev = loginQueue.get(key) || Promise.resolve();
+  let release;
+  const mine = new Promise((r) => { release = r; });
+  loginQueue.set(key, prev.then(() => mine));
+  await prev;
+  try {
+    // Während des Wartens ist eine andere Verbindung abgelehnt worden → nicht noch einmal probieren
+    const b2 = authBlocked.get(key);
+    if (!force && b2 && b2.fp === fp && b2 !== blocked && Date.now() - b2.at < AUTH_PAUSE_MS) {
+      const e = new Error(b2.message); e.authenticationFailed = true; e.paused = true; throw e;
+    }
+    const variants = sortByKnown(authVariants(options.auth.pass), authWorking.get(key));
+    const known = variants[0];
+    let firstErr = null;
+    const tried = [];
+    for (const v of variants) {
+      const auth = { ...options.auth, pass: v.pass };
+      if (v.loginMethod) auth.loginMethod = v.loginMethod; else delete auth.loginMethod;
+      const c = make({ ...options, auth });
+      const label = AUTH_LABEL[v.loginMethod] + (v.trimmed ? ' (ohne Leerzeichen)' : '');
+      try {
+        await c.connect();
+        const n = (openConns.get(key) || 0) + 1;
+        openConns.set(key, n);
+        c.once && c.once('close', () => openConns.set(key, Math.max(0, (openConns.get(key) || 1) - 1)));
+        authBlocked.delete(key);
+        authLog(`OK      ${options.host}:${options.port}  ${options.auth.user}  ${purpose}  ${label}  offene Verbindungen: ${n}`);
+        if (v !== known || !authWorking.has(key)) {
+          authWorking.set(key, { loginMethod: v.loginMethod, trimmed: !!v.trimmed });
+          if (v.loginMethod || v.trimmed) console.log(`IMAP-Anmeldung ${options.host}: klappt mit ${label}`);
+        }
+        return c;
+      } catch (e) {
+        try { c.close(); } catch { /* egal */ }
+        authLog(`FEHLER  ${options.host}:${options.port}  ${options.auth.user}  ${purpose}  ${label}  Passwort: ${pwShape(v.pass)}  offene Verbindungen: ${openConns.get(key) || 0}  Server: ${serverText(e)}`);
+        if (!isAuthFailure(e)) throw e;
+        if (!firstErr) firstErr = e;
+        tried.push(label);
+        // Bekannte Anmeldeart abgelehnt → nicht alle anderen durchprobieren (das wären nur weitere Fehlanmeldungen)
+        if (authWorking.has(key) && !force) break;
+      }
+    }
+    if (firstErr) {
+      firstErr.message = `${firstErr.message} – versucht: ${tried.join(', ')}`;
+      authBlocked.set(key, { at: Date.now(), fp, message: firstErr.message });
+    }
+    throw firstErr;
+  } finally {
+    release();
+  }
 }
 
 function startSession(acc) {
@@ -2161,8 +2226,10 @@ function registerIPC() {
     const pass = password || (existing ? decryptPassword(existing.password) : '');
     const port = Number(acc.imapPort) || 993;
     const c = await connectImap({ host: acc.imapHost, port, ...imapTls(acc.imapHost, port), auth: { user: acc.username, pass: cleanPassword(pass, acc.imapHost) },
-      logger: false, tls: { rejectUnauthorized: !acc.allowInvalidCerts } }, (o) => { const x = new ImapFlow(o); x.on('error', () => {}); return x; });
+      logger: false, clientInfo: IMAP_CLIENT_INFO, tls: { rejectUnauthorized: !acc.allowInvalidCerts } }, (o) => { const x = new ImapFlow(o); x.on('error', () => {}); return x; }, 'Verbindung testen', true);
     await c.logout();
+    // Test erfolgreich: gespeichertes Konto sofort wieder verbinden (falls es pausiert war)
+    if (existing && !password) { const s = sessions.get(existing.id); if (s && !s.client) startSession(existing); }
     return true;
   });
 
@@ -3249,6 +3316,12 @@ function buildMenu() {
         const readme = path.join(path.dirname(process.execPath), 'LIESMICH.txt');
         if (fs.existsSync(readme)) shell.openPath(readme);
         else dialog.showMessageBox(win, { type: 'info', message: 'LIESMICH.txt liegt im Programmordner von SimpleMail.' });
+      } },
+      // 3.2.51: Anmeldeprotokoll (ohne Passwörter) für die Fehlersuche
+      { label: 'Anmeldeprotokoll öffnen', click: () => {
+        const f = path.join(dataDir(), 'anmelde.log');
+        if (fs.existsSync(f)) shell.openPath(f);
+        else dialog.showMessageBox(win, { type: 'info', message: 'Noch keine Anmeldungen protokolliert.', detail: f });
       } },
       { type: 'separator' },
       { label: 'Über SimpleMail', click: () => dialog.showMessageBox(win, {

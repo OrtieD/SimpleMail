@@ -27,6 +27,13 @@ Neu in 2.1
   Erinnerungen und Bild-Freigaben – über den versteckten Ordner „SimpleMail-Sync“ im eigenen Postfach.
   Auf allen Geräten unter Einstellungen → Offline & Sync dasselbe Konto wählen.
 
+Neu in 3.2.51
+- Anmeldung schonender: Verbindungen eines Kontos melden sich nacheinander an. Lehnt der Server ab, folgt mit
+  demselben Passwort 10 Minuten lang kein neuer Versuch (Passwort speichern oder „Verbindung testen“ versucht sofort).
+  So löst SimpleMail keine Sperre beim Anbieter mehr aus.
+- Anmeldeprotokoll (Hilfe → Anmeldeprotokoll öffnen): Zeit, Konto, Anmeldeart, Antwort des Servers,
+  Passwortlänge und Zeichenarten – nie das Passwort selbst.
+
 Neu in 3.2.50
 - Internetseiten mailen: Einstellungen → Darstellung & Datenschutz → „Internetseiten mailen“ → „Lesezeichen kopieren“
   (oder den Knopf „✉ Seite mailen“ in die Lesezeichenleiste ziehen). In Edge, Chrome oder Firefox ein neues
